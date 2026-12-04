@@ -1,0 +1,1395 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Build the MonsterC5 on a Proto Module — XIAO C5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#131a22; --panel-2:#0f151c; --line:#22303f;
+  --text:#e6edf3; --muted:#8a97a6; --faint:#5a6a79;
+  --accent:#4dd0e1; --accent-soft:rgba(77,208,225,.14);
+  --rf:#f5a623; --rf-soft:rgba(245,166,35,.14);
+  --green:#2ecc71; --green-soft:rgba(46,204,113,.14); --red:#e74c3c; --blue:#5aa9e6;
+  --shadow:0 1px 0 rgba(255,255,255,.02),0 8px 24px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef1f5; --panel:#ffffff; --panel-2:#f4f7fa; --line:#d5dde5;
+    --text:#14222f; --muted:#566673; --faint:#8a99a6;
+    --accent:#0c7c8f; --accent-soft:rgba(12,124,143,.12);
+    --rf:#b06a00; --rf-soft:rgba(176,106,0,.12);
+    --green:#1e8e4e; --green-soft:rgba(30,142,78,.12); --red:#c0392b; --blue:#2f6fb0;
+    --shadow:0 1px 2px rgba(20,34,47,.06),0 8px 24px rgba(20,34,47,.08);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef1f5; --panel:#ffffff; --panel-2:#f4f7fa; --line:#d5dde5;
+  --text:#14222f; --muted:#566673; --faint:#8a99a6;
+  --accent:#0c7c8f; --accent-soft:rgba(12,124,143,.12);
+  --rf:#b06a00; --rf-soft:rgba(176,106,0,.12);
+  --green:#1e8e4e; --green-soft:rgba(30,142,78,.12); --red:#c0392b; --blue:#2f6fb0;
+  --shadow:0 1px 2px rgba(20,34,47,.06),0 8px 24px rgba(20,34,47,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "IBM Plex Sans",system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:11px 20px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .brand{font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:.5px;font-size:15px;white-space:nowrap}
+.bar .brand b{color:var(--accent)}
+.bar .tag{color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;border-left:1px solid var(--line);padding-left:16px}
+.bar nav{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap}
+.bar nav a{color:var(--muted);text-decoration:none;font-size:13px;padding:5px 9px;border-radius:6px}
+.bar nav a:hover{color:var(--text);background:var(--accent-soft)}
+.tbtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:7px;width:34px;height:30px;cursor:pointer;font-size:14px;display:grid;place-items:center}
+.tbtn:hover{color:var(--text);border-color:var(--accent)}
+a:focus-visible,.tbtn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 88px}
+.hero{padding:52px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+.hero h1{font-size:clamp(30px,5.2vw,46px);line-height:1.05;margin:0 0 16px;font-weight:700;letter-spacing:-.5px;text-wrap:balance}
+.hero p{font-size:18px;color:var(--muted);max-width:62ch;margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.fact{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.fact .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+.fact .v{font-weight:600;font-size:14px}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin:0 0 6px}
+.sec-h .num{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-size:14px;font-weight:600}
+h2{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px;text-wrap:balance}
+.sec-sub{color:var(--muted);margin:0 0 24px;max-width:66ch}
+h3{font-size:16px;margin:26px 0 10px;font-weight:600;letter-spacing:.2px}
+p{max-width:72ch}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:currentColor}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:720px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 4px;font-size:15px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .price{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-size:13px;float:right}
+.pin{color:var(--accent)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:8px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+caption{caption-side:top;text-align:left;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);padding:12px 16px 0}
+th,td{padding:10px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--panel-2)}
+tbody tr:last-child td{border-bottom:0}
+td.mono,.num-col{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+td .sig{color:var(--accent);font-weight:600}
+tr.pwr td .sig{color:var(--rf)}
+tr.rsv td .sig{color:var(--red)}
+tr.tap td{background:var(--green-soft)}
+tr.tap td .sig{color:var(--green)}
+.note{display:flex;gap:12px;padding:14px 16px;border-radius:11px;margin:16px 0;border:1px solid var(--line);background:var(--panel)}
+.note .ic{font-family:"IBM Plex Mono",monospace;font-weight:600;flex:none;width:20px;text-align:center}
+.note p{margin:0;font-size:14px;color:var(--muted);max-width:none}
+.note p+p{margin-top:8px}
+.note.warn{border-color:color-mix(in srgb,var(--rf) 55%,var(--line));background:var(--rf-soft)}
+.note.warn .ic{color:var(--rf)}
+.note.stop{border-color:color-mix(in srgb,var(--red) 55%,var(--line));background:color-mix(in srgb,var(--red) 10%,transparent)}
+.note.stop .ic{color:var(--red)}
+.note.info .ic{color:var(--accent)}
+.note b{color:var(--text)}
+.code{background:#0c1117;border:1px solid #1d2732;border-radius:11px;padding:14px 16px;margin:12px 0;overflow-x:auto;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7;color:#cdd9e3}
+.code .c{color:#5f7285}.code .p{color:#4dd0e1}.code .s{color:#f5a623}.code .k{color:#8fd39a}
+.steps{display:grid;gap:14px;margin-top:8px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start}
+.step .n{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;color:var(--accent);border:1px solid var(--line);border-radius:9px;height:40px;display:grid;place-items:center;background:var(--panel)}
+.step .b h3{margin:6px 0 6px}.step .b p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
+figure{margin:8px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px;box-shadow:var(--shadow)}
+figure svg{display:block;max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px;text-align:center;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 9px;background:var(--panel-2)}
+.lg .sw{width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+.lg .dot{width:9px;height:9px;border-radius:50%}
+.lg .wire{width:16px;height:3px;border-radius:2px}
+.d-t{fill:var(--text);font:600 13px "IBM Plex Sans",sans-serif}
+.d-s{fill:var(--muted);font:11px "IBM Plex Mono",monospace}
+.d-xs{fill:var(--muted);font:9.5px "IBM Plex Mono",monospace}
+.d-dim{fill:var(--accent);font:600 11px "IBM Plex Mono",monospace}
+.dimline{stroke:var(--accent);stroke-width:1}
+.board{fill:var(--panel-2);stroke:var(--line);stroke-width:1.5}
+.chip{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.pin-n{fill:var(--faint);font:10px "IBM Plex Mono",monospace}
+.pad{stroke:var(--line);stroke-width:1.4}
+.pad-gnd{fill:var(--panel-2)}
+.pad-pwr{fill:var(--rf-soft);stroke:color-mix(in srgb,var(--rf) 55%,var(--line))}
+.pad-bus{fill:var(--accent-soft);stroke:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.pad-free{fill:var(--panel)}
+.pad-rsv{fill:color-mix(in srgb,var(--red) 12%,transparent);stroke:color-mix(in srgb,var(--red) 50%,var(--line))}
+.pad-unk{fill:var(--panel-2);stroke-dasharray:4 3}
+.pad-t{fill:var(--text);font:600 12px "IBM Plex Mono",monospace}
+.term{fill:var(--panel);stroke:var(--text);stroke-width:1.5}
+.lead{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.jx{stroke:none}
+.tap-mark{fill:var(--green)}
+.wsw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:7px;border:1px solid rgba(0,0,0,.25)}
+footer{color:var(--muted);font-size:13px;padding:28px 0 0;text-align:center}
+footer .mono{color:var(--faint);font-size:12px}
+footer a{color:var(--faint)}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:4px 0;color:var(--muted);font-size:14.5px}
+ul.tight li b{color:var(--text)}
+.srcs{font-size:12.5px;color:var(--faint);line-height:1.7}
+.pcb{fill:color-mix(in srgb,var(--green) 9%,var(--panel-2));stroke:color-mix(in srgb,var(--green) 45%,var(--line));stroke-width:1.5}
+.mh{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.hole{fill:var(--bg);stroke:color-mix(in srgb,var(--muted) 55%,transparent);stroke-width:1}
+.hdr{fill:#12161c;stroke:var(--line);stroke-width:1}
+.tap{fill:color-mix(in srgb,var(--rf) 55%,var(--panel));stroke:none}
+.pinh{fill:#3a4450}
+.xiao{fill:color-mix(in srgb,var(--accent) 16%,var(--panel));stroke:var(--accent);stroke-width:1.5}
+.usb{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
+.mod{fill:color-mix(in srgb,var(--rf) 14%,var(--panel));stroke:var(--rf);stroke-width:1.5}
+.ipx{fill:var(--panel-2);stroke:var(--muted);stroke-width:1}
+.reg{fill:color-mix(in srgb,var(--green) 16%,var(--panel));stroke:var(--green);stroke-width:1.5}
+.cast{stroke:none}
+.pad-s{fill:var(--text);font:600 9.5px "IBM Plex Mono",monospace}
+.pad-x{fill:var(--text);font:500 8.2px "IBM Plex Mono",monospace}
+.tag{fill:var(--panel);stroke:var(--line);stroke-width:1}
+.tag-t{font:600 8.4px "IBM Plex Mono",monospace}
+figure.wide{width:min(1340px,calc(100vw - 28px));margin-left:50%;transform:translateX(-50%)}
+.scrollx{overflow-x:auto}
+.scrollx svg{min-width:1180px}
+.guidenav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 0;padding:9px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px}
+.guidenav .gn-label{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+.guidenav a,.guidenav .here{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);text-decoration:none;white-space:nowrap;line-height:1.3}
+.guidenav a{color:var(--muted);background:var(--panel)}
+.guidenav a:hover{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+.guidenav .here{color:var(--text);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));font-weight:600}
+.guidenav .gn-home{margin-left:auto;border-style:dashed}
+</style>
+
+<div class="bar">
+  <span class="brand">M5<b>MONSTER</b>C5</span>
+  <span class="tag">proto build · XIAO C5 · both radios live, no switch</span>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#parts">Parts</a>
+    <a href="#firmware">Firmware</a>
+    <a href="#wiring">Wiring</a>
+    <a href="#layout">Layout</a>
+    <a href="#power">Power</a>
+    <a href="#flash">Flash</a>
+    <a href="#fixes">Fixes</a>
+  </nav>
+  <button class="tbtn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+</div>
+
+<div class="wrap">
+
+  <nav class="guidenav" aria-label="Guides on this site">
+    <span class="gn-label">Guides</span>
+    <a href="M5MonsterC5_Setup_Guide.html">Setup</a>
+    <a href="MonsterC5_on_Proto_Modules.html">Proto · DevKitC</a>
+    <span class="here" aria-current="page">Proto · XIAO</span>
+    <a class="gn-home" href="index.html">All tools ↗</a>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">Seeed XIAO ESP32-C5 · JanOS (dual-CS) · E01 nRF24 + E07 CC1101 · M-Bus</p>
+    <h1>Build the MonsterC5 on a Proto Module — XIAO C5</h1>
+    <p>The <a href="MonsterC5_on_Proto_Modules.html">proto build</a>, re-cut for a <b>Seeed XIAO ESP32-C5</b> and a <b>modified JanOS</b> that no longer hard-codes one shared chip-select. Each radio gets its <b>own</b> CS + control pin, so the <b>E01-2G4M27SX</b> (nRF24+PA/LNA) and the <b>E07-433M20S</b> (CC1101+PA) both stay soldered down at once — <b>no DPDT switch</b>. The build spans <b>two stacked proto boards</b> that share the M-Bus pins, and every wire is drawn to scale, pad to pad.</p>
+    <div class="facts">
+      <div class="fact"><span class="k">Boards</span><span class="v">2× PROTO-2.54 · shared M-Bus</span></div>
+      <div class="fact"><span class="k">Radio bus</span><span class="v">SPI2 shared · dedicated CS each</span></div>
+      <div class="fact"><span class="k">Radios</span><span class="v">E01 2.4 GHz + E07 433 MHz — both wired</span></div>
+      <div class="fact"><span class="k">Firmware</span><span class="v">JanOS branch · dual-CS pin map</span></div>
+    </div>
+  </header>
+
+  <div class="note info" style="margin-top:28px"><span class="ic">i</span><div>
+    <p><b>The short version.</b> On the XIAO the stock C5 radio pins aren't reachable (they're the battery pad and the underside JTAG pads), so this build runs a <b>re-pinned JanOS</b> anyway — and while we're re-pinning, we give the CC1101 and the nRF24 <b>separate</b> chip-select and control lines instead of the one pair stock firmware shared. Both radios hang on the same SPI2 bus (<span class="mono">SCK/MOSI/MISO</span>) permanently; each answers only to its own CS. No select switch, no swapping — you still run one radio app at a time, that's all. It takes two proto boards: the XIAO on one, the radios and their 3V3 buck module on the other, joined by the bus pins they share when stacked.</p>
+  </div></div>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <div class="sec-h"><span class="num">01</span><h2>What changes on the XIAO — and why it needs the re-pin</h2></div>
+    <p class="sec-sub">This is the same electrical build as the <a href="MonsterC5_on_Proto_Modules.html">DevKitC proto guide</a>, with two differences that come straight from the hardware: the XIAO's pad map, and a firmware change that de-shares the chip-select.</p>
+    <div class="grid g3">
+      <div class="card"><span class="price">reason 1</span><h4>The stock pins aren't on the XIAO</h4><p>Stock JanOS uses <span class="mono">SCK=G6, MISO=G5, CS=G3, GDO0/CE=G4</span>. On the XIAO <span class="mono">G6</span> is the battery-sense pad and <span class="mono">G5/G3/G4</span> are JTAG pads on the <em>underside</em>. So a re-pin to the XIAO's broken-out pads is mandatory — Wi-Fi works stock, but no radio will.</p></div>
+      <div class="card"><span class="price">reason 2</span><h4>Dedicated CS = both radios live</h4><p>Since we're re-pinning anyway, give each radio its own CS + control. The CC1101 lands on <span class="mono">D4/D5</span>, the nRF24 on <span class="mono">D0/D1</span>. Now both sit on the shared bus permanently; the deselected one tri-states <span class="mono">MISO</span>. The DPDT switch the other guide needs is <b>gone</b>.</p></div>
+      <div class="card"><span class="price">unchanged</span><h4>The hard parts still bite</h4><p>The <b>E07</b> is a <em>+PA</em> part — <span class="mono">TX_EN/RX_EN</span> steer its RF switch (<a href="#power">Power &amp; PA</a>). The <b>E01</b> pulls <b>~490 mA</b> on TX — it needs its own <b>3V3 buck module</b> + bulk cap. And both Ebyte parts are <b>1.27 mm SMD</b>: they need adapter boards.</p></div>
+    </div>
+
+    <h3>Two pin domains — keep them straight</h3>
+    <div class="grid g2">
+      <div class="card"><span class="price">host side</span><h4>The M-Bus tap — 4 wires</h4><p>All the board takes from the Tab5: <b>5V</b>, <b>GND</b>, and the UART0 pair <span class="mono">G37/G38</span> (ESP32-P4 pins). The XIAO's console is on <span class="mono">D6/D7</span> (= <span class="mono">G11/G12</span>) — it lines up with the tap unchanged.</p></div>
+      <div class="card"><span class="price">board side</span><h4>The XIAO build — its own pads</h4><p>The radio nets leave the <b>XIAO's own pads</b> (<span class="mono">D0/D1/D4/D5/D8/D9/D10</span>) and cross to the radio board on seven M-Bus pins the Tab5 leaves idle. With the two console pads that's nine of the eleven used; <span class="mono">D2</span> and <span class="mono">D3</span> stay free — no SD hangs off the C5 (storage is the Tab5's internal microSD).</p></div>
+    </div>
+  </section>
+
+  <!-- PARTS -->
+  <section id="parts">
+    <div class="sec-h"><span class="num">02</span><h2>Parts — what to buy</h2></div>
+    <p class="sec-sub">Two proto boards instead of one, no DPDT switch, and no flying leads to the tablet — the M-Bus stack does that. The parts that matter are the <b>second board</b> and a stiff <b>3V3 buck module</b>.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Bill of materials</caption>
+        <thead><tr><th>Part</th><th>Qty</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><b>Seeed XIAO ESP32-C5</b></td><td class="mono">1</td><td>The host. Must be the <b>C5</b> (2.4 <em>and</em> 5 GHz) — a XIAO C3/C6/S3 is 2.4 GHz-only and is not the MonsterC5 target.</td></tr>
+          <tr><td><b>M5Stack Proto Module</b> (classic, or Proto 13.2)</td><td class="mono">1</td><td><b>Board A</b> plus the frame that seats on the Tab5's M-Bus. The 13.2 mm frame gives more headroom between boards.</td></tr>
+          <tr><td><b>M5Stack Proto Board</b> (PROTO-2.54)</td><td class="mono">1</td><td><b>Board B.</b> Same 50 mm PCB with its own 2×15 header, so it stacks on Board A and shares every bus pin. One board alone is too tight for all four parts.</td></tr>
+          <tr><td><b>DC-DC buck module, 3.3 V out, ≥ 600 mA</b></td><td class="mono">1</td><td>Feeds the radios from M-Bus 5V so neither the XIAO's regulator nor its <span class="mono">3V3</span> pad sees the ~490 mA TX burst. A switching buck wastes far less than an AMS1117 LDO would (~0.8 W dropping 5→3.3 V at that burst), so it runs cool. Confirm the module is set to <b>3.3 V</b> out and rated past the burst — a <em>fixed</em>-3.3 V module can't be mis-set above the radios' 3.6 V limit.</td></tr>
+          <tr><td><b>470 µF + 0.1 µF</b></td><td class="mono">2 ea</td><td>C1, C2 — bulk and bypass across VCC–GND at each radio.</td></tr>
+          <tr><td><b>10k ×2, 4.7k ×1</b></td><td class="mono">3</td><td>R1, R2 hold each chip-select high at boot; R3 holds the nRF24's CE low.</td></tr>
+          <tr><td><b>30 AWG wire + Kapton tape</b></td><td class="mono">—</td><td>Fine wire for the 1.27 mm castellations; tape to insulate under both modules.</td></tr>
+          <tr><td>1.27 → 2.54 mm adapters</td><td class="mono">0–2</td><td>Optional alternative to wiring the castellations directly.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><span class="ic">!</span><div>
+      <p><b>Check before you solder.</b> Pad positions are from the Ebyte mechanical drawings, the Seeed pinout and the M5Stack board drawing. Confirm on your bench: <b>(1)</b> which way up you're reading each module — the drawings number the pads right-to-left in top view and left-to-right from underneath; <b>(2)</b> the clearance between the two boards in your frame before fitting tall parts; <b>(3)</b> continuity from each bus tap pad to its pin, since the tap pads are small.</p>
+    </div></div>
+  </section>
+
+  <!-- FIRMWARE -->
+  <section id="firmware">
+    <div class="sec-h"><span class="num">03</span><h2>The firmware — JanOS, re-pinned for the XIAO</h2></div>
+    <p class="sec-sub">This build runs a JanOS branch that moves the radio bus onto the XIAO's broken-out pads and splits the one shared chip-select into two. Flash it <em>before</em> the XIAO goes on the board. The map below is what the branch defines for this build — you don't edit anything unless your wiring differs. (Storage is the Tab5's internal microSD; no SD wires to the C5.)</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>JanOS pin map · stock C5 → XIAO pad (GPIO)</caption>
+        <thead><tr><th>Signal</th><th>Stock pin</th><th>XIAO pad · GPIO</th><th>Firmware define</th></tr></thead>
+        <tbody>
+          <tr class="tap"><td>Console TX / RX</td><td class="mono">G11 / G12</td><td class="mono">D6 / D7 · G11/G12</td><td>unchanged — M-Bus tap works</td></tr>
+          <tr><td>SPI SCK</td><td class="mono">G6</td><td class="mono">D8 · G8</td><td class="mono">*_SCK 8</td></tr>
+          <tr><td>SPI MOSI</td><td class="mono">G8</td><td class="mono">D10 · G10</td><td class="mono">*_MOSI 10</td></tr>
+          <tr><td>SPI MISO</td><td class="mono">G5</td><td class="mono">D9 · G9</td><td class="mono">*_MISO 9</td></tr>
+          <tr><td><b>CC1101</b> CS</td><td class="mono">G3</td><td class="mono">D4 · G23</td><td class="mono">CC1101_PIN_CS 23</td></tr>
+          <tr><td><b>CC1101</b> GDO0</td><td class="mono">G4</td><td class="mono">D5 · G24</td><td class="mono">CC1101_PIN_GDO0 24</td></tr>
+          <tr><td><b>nRF24</b> CSN</td><td class="mono">G3 (shared)</td><td class="mono">D0 · G1</td><td class="mono">NRF24_CS_PIN 1</td></tr>
+          <tr><td><b>nRF24</b> CE</td><td class="mono">G4 (shared)</td><td class="mono">D1 · G0</td><td class="mono">NRF24_CE_PIN 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The change that makes both radios coexist is in the CC1101 and nRF24 rows: the CC1101 keeps a dedicated pair on <span class="mono">D4/D5</span>, and the nRF24 moves to its <em>own</em> <span class="mono">D0/D1</span> — they no longer collide on <span class="mono">G3/G4</span>. These are the exact edits in the branch:</p>
+    <div class="code"><span class="c">// components/cc1101/include/cc1101.h — dedicated CC1101 pins</span>
+<span class="k">#define</span> CC1101_PIN_SCK   <span class="s">8</span>    <span class="c">// D8</span>
+<span class="k">#define</span> CC1101_PIN_MISO  <span class="s">9</span>    <span class="c">// D9</span>
+<span class="k">#define</span> CC1101_PIN_MOSI  <span class="s">10</span>   <span class="c">// D10</span>
+<span class="k">#define</span> CC1101_PIN_CS    <span class="s">23</span>   <span class="c">// D4  — own chip-select</span>
+<span class="k">#define</span> CC1101_PIN_GDO0  <span class="s">24</span>   <span class="c">// D5  — own control</span>
+<span class="c">// components/nrf24_jammer/nrf24_jammer.c — dedicated nRF24 pins</span>
+<span class="k">#define</span> NRF24_CS_PIN     <span class="s">1</span>    <span class="c">// D0  — own chip-select (no longer G3)</span>
+<span class="k">#define</span> NRF24_CE_PIN     <span class="s">0</span>    <span class="c">// D1  — own control     (no longer G4)</span></div>
+    <div class="note info"><span class="ic">i</span><p><b>Boot-safe pads.</b> ESP32-C5 strapping pins are <span class="mono">G2/G3/G7/G25/G26/G27/G28</span>. <b>None of the pads this build wires lands on one:</b> <span class="mono">D8/D9/D10</span> are the XIAO's native, non-strapping SPI pads, and the radios' CS/ctrl sit on <span class="mono">D0/D1/D4/D5</span> (G1/G0/G23/G24). The two free pads, <span class="mono">D2 (G25)</span> and <span class="mono">D3 (G7)</span>, are both strapping pins — fine, since nothing in normal operation drives them (D3 is the firmware's transient SPI self-test scratch pad).</p></div>
+  </section>
+
+  <!-- WIRING -->
+  <section id="wiring">
+    <div class="sec-h"><span class="num">04</span><h2>Wiring — where every wire goes</h2></div>
+    <p class="sec-sub">Two views. First the logical link to the Tab5 — four nets. Then the real thing: both boards drawn to scale, every wire from pad to pad.</p>
+
+    <h3>Harness A — the XIAO to the Tab5 (4 wires)</h3>
+    <figure>
+      <svg viewBox="0 0 760 310" role="img" aria-label="Wiring diagram: the XIAO ESP32-C5 console pads connect to four M-Bus pads. XIAO D6 TX (G11) crosses to M-Bus pin 13 G38, XIAO D7 RX (G12) crosses to M-Bus pin 14 G37, 5V to pin 28, GND to pin 1.">
+        <rect class="board" x="40" y="70" width="150" height="180" rx="8"/>
+        <text class="d-t" x="115" y="96" text-anchor="middle">XIAO ESP32-C5</text>
+        <text class="d-s" x="115" y="112" text-anchor="middle">console UART0</text>
+        <circle class="term" cx="190" cy="140" r="5" style="stroke:#e8590c"/>
+        <text class="pad-t" x="178" y="136" text-anchor="end">5V<tspan class="d-xs" dx="2">pad</tspan></text>
+        <circle class="term" cx="190" cy="172" r="5" style="stroke:#868e96"/>
+        <text class="pad-t" x="178" y="168" text-anchor="end">GND<tspan class="d-xs" dx="2">pad</tspan></text>
+        <circle class="term" cx="190" cy="204" r="5" style="stroke:#37b24d"/>
+        <text class="pad-t" x="178" y="200" text-anchor="end">D6<tspan class="d-xs" dx="2">TX · G11</tspan></text>
+        <circle class="term" cx="190" cy="236" r="5" style="stroke:#4a7bd6"/>
+        <text class="pad-t" x="178" y="232" text-anchor="end">D7<tspan class="d-xs" dx="2">RX · G12</tspan></text>
+        <rect class="board" x="560" y="40" width="150" height="238" rx="8"/>
+        <text class="d-t" x="635" y="28" text-anchor="middle">Tab5 M-Bus (2×15)</text>
+        <circle class="term" cx="600" cy="236" r="5" style="stroke:#e8590c"/>
+        <text class="pad-t" x="612" y="232">5V · pin 28</text>
+        <circle class="term" cx="600" cy="70" r="5" style="stroke:#868e96"/>
+        <text class="pad-t" x="612" y="66">GND · pin 1</text>
+        <circle class="term" cx="600" cy="140" r="5" style="stroke:#4a7bd6"/>
+        <text class="pad-t" x="612" y="136">G37 · pin 14 <tspan class="d-xs">(P4 TXD)</tspan></text>
+        <circle class="term" cx="600" cy="172" r="5" style="stroke:#37b24d"/>
+        <text class="pad-t" x="612" y="168">G38 · pin 13 <tspan class="d-xs">(P4 RXD)</tspan></text>
+        <path class="lead" style="stroke:#e8590c" d="M195 140 C 360 140, 430 236, 595 236"/>
+        <path class="lead" style="stroke:#868e96" d="M195 172 C 330 172, 460 70, 595 70"/>
+        <path class="lead" style="stroke:#37b24d" d="M195 204 C 360 204, 440 172, 595 172"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M195 236 C 380 236, 430 140, 595 140"/>
+        <text class="d-xs" x="400" y="258" text-anchor="middle">TX↔RX cross over · common GND · one link only</text>
+      </svg>
+      <figcaption>The whole interface to the tablet. <b>XIAO TX (D6/G11) → M-Bus G38</b> and <b>XIAO RX (D7/G12) → M-Bus G37</b> — the pair crosses. 5V on pin 28 is switchable; GND is common. Pick <em>one</em> link (M-Bus, Grove, or the USB port) — they all land on the same UART0.</figcaption>
+      <div class="legend">
+        <span class="lg"><span class="wire" style="background:#e8590c"></span>5V</span>
+        <span class="lg"><span class="wire" style="background:#868e96"></span>GND</span>
+        <span class="lg"><span class="wire" style="background:#37b24d"></span>XIAO TX → Tab5 RX</span>
+        <span class="lg"><span class="wire" style="background:#4a7bd6"></span>XIAO RX ← Tab5 TX</span>
+      </div>
+    </figure>
+
+    <h3>Harness B — both boards, every wire (to scale)</h3>
+    <p>One board is too tight for a XIAO, an 18×32 mm E07, an E01 and a buck module, so this build uses <b>two PROTO-2.54 boards on one M-Bus stack</b>: <b>Board A</b> (the board inside the Proto Module) carries the XIAO; <b>Board B</b> (an added Proto Board) carries both radios and their 3V3 buck module. Stacked boards <b>share all 30 bus pins</b>, so nothing flies between them — every wire is a short on-board run from a part's pad to an M-Bus tap pad, and plugging the boards together joins the two halves.</p>
+    <p>Drawn 1:1 on the real hole grid (2.54 mm, 260 holes) with each module's castellations at their true 1.27 mm positions and datasheet pad numbers. Both modules are shown <b>top view, shield up</b>, rotated so their pad edge faces the bus.</p>
+    <figure class="wide">
+      <div class="scrollx">
+        <svg viewBox="0 0 1332 635" role="img" aria-label="To-scale two-board wiring. Board A carries the XIAO ESP32-C5; Board B carries the E07-433M20S, the E01-2G4M27SX and a 3.3 volt buck module. Every wire runs from a part pad to an M-Bus tap pad; the two boards share those bus pins when stacked.">
+        <rect class="pcb" x="54.0" y="117.0" width="450.0" height="450.0" rx="19.8"/>
+        <text class="d-t" x="279.0" y="52.2" text-anchor="middle">BOARD A — controller</text>
+        <text class="d-s" x="279.0" y="79.2" text-anchor="middle">Proto Module board · XIAO ESP32-C5 · stacks on the Tab5 M-Bus</text>
+        <circle class="mh" cx="81.0" cy="144.0" r="14.0"/>
+        <circle class="mh" cx="477.0" cy="144.0" r="14.0"/>
+        <circle class="mh" cx="81.0" cy="540.0" r="14.0"/>
+        <circle class="mh" cx="477.0" cy="540.0" r="14.0"/>
+        <circle class="hole" cx="143.3" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="394.7" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="417.6" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="74.7" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="97.6" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="120.4" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="394.7" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="417.6" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="143.3" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="166.1" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="189.0" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="211.9" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="234.7" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="257.6" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="280.4" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="303.3" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="326.2" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="349.0" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="371.9" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="394.7" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="417.6" cy="547.7" r="5.6"/>
+        <rect class="hdr" x="436.5" y="167.6" width="36.0" height="348.8" rx="3"/>
+        <text class="d-xs" x="454.5" y="158.6" text-anchor="middle">M-Bus 2×15</text>
+        <rect class="tap" x="420.8" y="177.0" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="177.0" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="182.0" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="182.0" r="4.0"/>
+        <rect class="tap" x="420.8" y="199.9" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="199.9" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="204.8" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="204.8" r="4.0"/>
+        <rect class="tap" x="420.8" y="222.8" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="222.8" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="227.7" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="227.7" r="4.0"/>
+        <rect class="tap" x="420.8" y="245.6" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="245.6" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="250.6" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="250.6" r="4.0"/>
+        <rect class="tap" x="420.8" y="268.5" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="268.5" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="273.4" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="273.4" r="4.0"/>
+        <rect class="tap" x="420.8" y="291.3" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="291.3" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="296.3" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="296.3" r="4.0"/>
+        <rect class="tap" x="420.8" y="314.2" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="314.2" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="319.1" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="319.1" r="4.0"/>
+        <rect class="tap" x="420.8" y="337.1" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="337.1" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="342.0" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="342.0" r="4.0"/>
+        <rect class="tap" x="420.8" y="359.9" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="359.9" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="364.9" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="364.9" r="4.0"/>
+        <rect class="tap" x="420.8" y="382.8" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="382.8" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="387.7" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="387.7" r="4.0"/>
+        <rect class="tap" x="420.8" y="405.6" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="405.6" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="410.6" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="410.6" r="4.0"/>
+        <rect class="tap" x="420.8" y="428.5" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="428.5" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="433.4" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="433.4" r="4.0"/>
+        <rect class="tap" x="420.8" y="451.4" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="451.4" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="456.3" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="456.3" r="4.0"/>
+        <rect class="tap" x="420.8" y="474.2" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="474.2" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="479.2" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="479.2" r="4.0"/>
+        <rect class="tap" x="420.8" y="497.1" width="13.5" height="9.9"/>
+        <rect class="tap" x="473.8" y="497.1" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="446.4" cy="502.0" r="4.0"/>
+        <circle class="pinh" cx="462.6" cy="502.0" r="4.0"/>
+        <rect class="xiao" x="177.5" y="133.2" width="160.2" height="189.0" rx="4"/>
+        <rect class="usb" x="217.1" y="119.5" width="81.0" height="65.7" rx="5"/>
+        <text class="d-xs" x="257.6" y="160.9" text-anchor="middle">USB-C</text>
+        <text class="d-t" x="257.6" y="233.1" text-anchor="middle">XIAO</text>
+        <text class="d-s" x="257.6" y="258.7" text-anchor="middle">ESP32-C5</text>
+        <text class="d-xs" x="257.6" y="281.5" text-anchor="middle">top view</text>
+        <circle class="term" cx="189.0" cy="159.1" r="6.5" style="stroke:#e64980"/>
+        <text class="pad-s" x="200.7" y="163.2" text-anchor="start">D0</text>
+        <circle class="term" cx="189.0" cy="182.0" r="6.5" style="stroke:#9b5de5"/>
+        <text class="pad-s" x="200.7" y="186.0" text-anchor="start">D1</text>
+        <circle class="term" cx="189.0" cy="204.8" r="6.5" style="stroke:var(--faint)"/>
+        <text class="pad-s" x="200.7" y="208.9" text-anchor="start">D2</text>
+        <circle class="term" cx="189.0" cy="227.7" r="6.5" style="stroke:var(--faint)"/>
+        <text class="pad-s" x="200.7" y="231.8" text-anchor="start">D3</text>
+        <circle class="term" cx="189.0" cy="250.6" r="6.5" style="stroke:#e64980"/>
+        <text class="pad-s" x="200.7" y="254.6" text-anchor="start">D4</text>
+        <circle class="term" cx="189.0" cy="273.4" r="6.5" style="stroke:#9b5de5"/>
+        <text class="pad-s" x="200.7" y="277.5" text-anchor="start">D5</text>
+        <circle class="term" cx="189.0" cy="296.3" r="6.5" style="stroke:#12b886"/>
+        <text class="pad-s" x="200.7" y="300.3" text-anchor="start">D6</text>
+        <circle class="term" cx="326.2" cy="159.1" r="6.5" style="stroke:#e8590c"/>
+        <text class="pad-s" x="314.5" y="163.2" text-anchor="end">5V</text>
+        <circle class="term" cx="326.2" cy="182.0" r="6.5" style="stroke:#868e96"/>
+        <text class="pad-s" x="314.5" y="186.0" text-anchor="end">GND</text>
+        <circle class="term" cx="326.2" cy="204.8" r="6.5" style="stroke:var(--faint)"/>
+        <text class="pad-s" x="314.5" y="208.9" text-anchor="end">3V3</text>
+        <circle class="term" cx="326.2" cy="227.7" r="6.5" style="stroke:#37b24d"/>
+        <text class="pad-s" x="314.5" y="231.8" text-anchor="end">D10</text>
+        <circle class="term" cx="326.2" cy="250.6" r="6.5" style="stroke:#4a7bd6"/>
+        <text class="pad-s" x="314.5" y="254.6" text-anchor="end">D9</text>
+        <circle class="term" cx="326.2" cy="273.4" r="6.5" style="stroke:#22b8cf"/>
+        <text class="pad-s" x="314.5" y="277.5" text-anchor="end">D8</text>
+        <circle class="term" cx="326.2" cy="296.3" r="6.5" style="stroke:#fab005"/>
+        <text class="pad-s" x="314.5" y="300.3" text-anchor="end">D7</text>
+        <path class="lead" style="stroke:#37b24d" d="M326.2 227.7 L354.6 227.7 L354.6 182.0 L427.5 182.0"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M326.2 250.6 L363.6 250.6 L363.6 204.8 L427.5 204.8"/>
+        <path class="lead" style="stroke:#22b8cf" d="M326.2 273.4 L372.6 273.4 L372.6 250.6 L427.5 250.6"/>
+        <path class="lead" style="stroke:#fab005" d="M326.2 296.3 L381.6 296.3 L381.6 319.1 L427.5 319.1"/>
+        <path class="lead" style="stroke:#e8590c" d="M326.2 159.1 L410.4 159.1 L410.4 479.2 L427.5 479.2"/>
+        <path class="lead" style="stroke:#868e96" d="M326.2 182.0 L345.6 182.0 L345.6 149.4 L494.1 149.4 L494.1 182.0 L480.6 182.0"/>
+        <path class="lead" style="stroke:#e64980" d="M189.0 159.1 L158.4 159.1 L158.4 338.4 L390.6 338.4 L390.6 273.4 L427.5 273.4"/>
+        <path class="lead" style="stroke:#9b5de5" d="M189.0 182.0 L149.4 182.0 L149.4 347.4 L399.6 347.4 L399.6 342.0 L427.5 342.0"/>
+        <path class="lead" style="stroke:#e64980" d="M189.0 250.6 L140.4 250.6 L140.4 410.6 L427.5 410.6"/>
+        <path class="lead" style="stroke:#9b5de5" d="M189.0 273.4 L131.4 273.4 L131.4 456.3 L427.5 456.3"/>
+        <path class="lead" style="stroke:#12b886" d="M189.0 296.3 L167.4 296.3 L167.4 534.6 L494.1 534.6 L494.1 319.1 L480.6 319.1"/>
+        <circle cx="427.5" cy="182.0" r="4.5" fill="#37b24d"/>
+        <circle cx="427.5" cy="204.8" r="4.5" fill="#4a7bd6"/>
+        <circle cx="427.5" cy="250.6" r="4.5" fill="#22b8cf"/>
+        <circle cx="427.5" cy="273.4" r="4.5" fill="#e64980"/>
+        <circle cx="427.5" cy="342.0" r="4.5" fill="#9b5de5"/>
+        <circle cx="427.5" cy="410.6" r="4.5" fill="#e64980"/>
+        <circle cx="427.5" cy="456.3" r="4.5" fill="#9b5de5"/>
+        <circle cx="427.5" cy="319.1" r="4.5" fill="#fab005"/>
+        <circle cx="427.5" cy="479.2" r="4.5" fill="#e8590c"/>
+        <circle cx="480.6" cy="182.0" r="4.5" fill="#868e96"/>
+        <circle cx="480.6" cy="319.1" r="4.5" fill="#12b886"/>
+        <text class="d-xs" x="58.5" y="597.6" text-anchor="start">D2 · D3 spare · XIAO 3V3 pad unused · USB-C faces the board edge</text>
+        <text class="d-xs" x="58.5" y="617.4" text-anchor="start">Odd pins (GND, “3”) are the outer column — run round the header end, or solder at the back pads.</text>
+        <rect class="pcb" x="828.0" y="117.0" width="450.0" height="450.0" rx="19.8"/>
+        <text class="d-t" x="1053.0" y="52.2" text-anchor="middle">BOARD B — radios</text>
+        <text class="d-s" x="1053.0" y="79.2" text-anchor="middle">added Proto Board · E07 + E01 + 3V3 buck module · same M-Bus pins</text>
+        <circle class="mh" cx="855.0" cy="144.0" r="14.0"/>
+        <circle class="mh" cx="1251.0" cy="144.0" r="14.0"/>
+        <circle class="mh" cx="855.0" cy="540.0" r="14.0"/>
+        <circle class="mh" cx="1251.0" cy="540.0" r="14.0"/>
+        <circle class="hole" cx="917.3" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="136.3" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1168.7" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="1191.6" cy="159.1" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="182.0" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="204.8" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="227.7" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="250.6" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="273.4" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="296.3" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="319.1" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="342.0" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="364.9" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="387.7" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="410.6" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="433.4" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="456.3" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="479.2" r="5.6"/>
+        <circle class="hole" cx="848.7" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="871.6" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="894.4" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="502.0" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1168.7" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="1191.6" cy="524.9" r="5.6"/>
+        <circle class="hole" cx="917.3" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="940.1" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="963.0" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="985.9" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1008.7" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1031.6" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1054.4" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1077.3" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1100.2" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1123.0" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1145.9" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1168.7" cy="547.7" r="5.6"/>
+        <circle class="hole" cx="1191.6" cy="547.7" r="5.6"/>
+        <rect class="hdr" x="1210.5" y="167.6" width="36.0" height="348.8" rx="3"/>
+        <text class="d-xs" x="1228.5" y="158.6" text-anchor="middle">M-Bus 2×15</text>
+        <rect class="tap" x="1194.8" y="177.0" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="177.0" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="182.0" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="182.0" r="4.0"/>
+        <rect class="tap" x="1194.8" y="199.9" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="199.9" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="204.8" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="204.8" r="4.0"/>
+        <rect class="tap" x="1194.8" y="222.8" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="222.8" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="227.7" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="227.7" r="4.0"/>
+        <rect class="tap" x="1194.8" y="245.6" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="245.6" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="250.6" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="250.6" r="4.0"/>
+        <rect class="tap" x="1194.8" y="268.5" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="268.5" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="273.4" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="273.4" r="4.0"/>
+        <rect class="tap" x="1194.8" y="291.3" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="291.3" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="296.3" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="296.3" r="4.0"/>
+        <rect class="tap" x="1194.8" y="314.2" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="314.2" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="319.1" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="319.1" r="4.0"/>
+        <rect class="tap" x="1194.8" y="337.1" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="337.1" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="342.0" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="342.0" r="4.0"/>
+        <rect class="tap" x="1194.8" y="359.9" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="359.9" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="364.9" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="364.9" r="4.0"/>
+        <rect class="tap" x="1194.8" y="382.8" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="382.8" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="387.7" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="387.7" r="4.0"/>
+        <rect class="tap" x="1194.8" y="405.6" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="405.6" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="410.6" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="410.6" r="4.0"/>
+        <rect class="tap" x="1194.8" y="428.5" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="428.5" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="433.4" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="433.4" r="4.0"/>
+        <rect class="tap" x="1194.8" y="451.4" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="451.4" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="456.3" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="456.3" r="4.0"/>
+        <rect class="tap" x="1194.8" y="474.2" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="474.2" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="479.2" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="479.2" r="4.0"/>
+        <rect class="tap" x="1194.8" y="497.1" width="13.5" height="9.9"/>
+        <rect class="tap" x="1247.9" y="497.1" width="13.5" height="9.9"/>
+        <circle class="pinh" cx="1220.4" cy="502.0" r="4.0"/>
+        <circle class="pinh" cx="1236.6" cy="502.0" r="4.0"/>
+        <rect class="mod" x="837.0" y="174.6" width="288.0" height="162.0" rx="4"/>
+        <rect class="mod" x="963.0" y="363.6" width="162.0" height="130.5" rx="4"/>
+        <rect class="cast" x="1116.9" y="188.9" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="1113.3" y="196.1" text-anchor="end">12 GND</text>
+        <rect class="cast" x="1116.9" y="200.3" width="8.1" height="7.6" style="fill:#f08c00"/>
+        <text class="pad-x" x="1113.3" y="207.5" text-anchor="end">11 VCC</text>
+        <rect class="cast" x="1116.9" y="211.8" width="8.1" height="7.6" style="fill:var(--faint)"/>
+        <text class="pad-x" x="1113.3" y="219.0" text-anchor="end">10 NC</text>
+        <rect class="cast" x="1116.9" y="223.2" width="8.1" height="7.6" style="fill:#f08c00"/>
+        <text class="pad-x" x="1113.3" y="230.4" text-anchor="end">9 RX_EN</text>
+        <rect class="cast" x="1116.9" y="234.6" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="1113.3" y="241.8" text-anchor="end">8 TX_EN</text>
+        <rect class="cast" x="1116.9" y="246.1" width="8.1" height="7.6" style="fill:#e64980"/>
+        <text class="pad-x" x="1113.3" y="253.3" text-anchor="end">7 CSN</text>
+        <rect class="cast" x="1116.9" y="257.5" width="8.1" height="7.6" style="fill:#9b5de5"/>
+        <text class="pad-x" x="1113.3" y="264.7" text-anchor="end">6 GDO0</text>
+        <rect class="cast" x="1116.9" y="268.9" width="8.1" height="7.6" style="fill:var(--faint)"/>
+        <text class="pad-x" x="1113.3" y="276.1" text-anchor="end">5 GDO2</text>
+        <rect class="cast" x="1116.9" y="280.4" width="8.1" height="7.6" style="fill:#4a7bd6"/>
+        <text class="pad-x" x="1113.3" y="287.6" text-anchor="end">4 MISO</text>
+        <rect class="cast" x="1116.9" y="291.8" width="8.1" height="7.6" style="fill:#22b8cf"/>
+        <text class="pad-x" x="1113.3" y="299.0" text-anchor="end">3 SCK</text>
+        <rect class="cast" x="1116.9" y="303.2" width="8.1" height="7.6" style="fill:#37b24d"/>
+        <text class="pad-x" x="1113.3" y="310.4" text-anchor="end">2 MOSI</text>
+        <rect class="cast" x="1116.9" y="314.6" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="1113.3" y="321.8" text-anchor="end">1 GND</text>
+        <rect class="cast" x="1116.9" y="385.0" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="1113.3" y="392.2" text-anchor="end">8 GND</text>
+        <rect class="cast" x="1116.9" y="396.5" width="8.1" height="7.6" style="fill:var(--faint)"/>
+        <text class="pad-x" x="1113.3" y="403.6" text-anchor="end">7 IRQ</text>
+        <rect class="cast" x="1116.9" y="407.9" width="8.1" height="7.6" style="fill:#4a7bd6"/>
+        <text class="pad-x" x="1113.3" y="415.1" text-anchor="end">6 MISO</text>
+        <rect class="cast" x="1116.9" y="419.3" width="8.1" height="7.6" style="fill:#37b24d"/>
+        <text class="pad-x" x="1113.3" y="426.5" text-anchor="end">5 MOSI</text>
+        <rect class="cast" x="1116.9" y="430.7" width="8.1" height="7.6" style="fill:#22b8cf"/>
+        <text class="pad-x" x="1113.3" y="437.9" text-anchor="end">4 SCK</text>
+        <rect class="cast" x="1116.9" y="442.2" width="8.1" height="7.6" style="fill:#e64980"/>
+        <text class="pad-x" x="1113.3" y="449.4" text-anchor="end">3 CSN</text>
+        <rect class="cast" x="1116.9" y="453.6" width="8.1" height="7.6" style="fill:#9b5de5"/>
+        <text class="pad-x" x="1113.3" y="460.8" text-anchor="end">2 CE</text>
+        <rect class="cast" x="1116.9" y="465.0" width="8.1" height="7.6" style="fill:#f08c00"/>
+        <text class="pad-x" x="1113.3" y="472.2" text-anchor="end">1 VCC</text>
+        <text class="d-t" x="949.5" y="252.0" text-anchor="middle">E07-433M20S</text>
+        <text class="d-xs" x="949.5" y="273.6" text-anchor="middle">CC1101 + PA · top view</text>
+        <text class="d-xs" x="949.5" y="291.6" text-anchor="middle">14–16 = GND</text>
+        <rect class="ipx" x="846.0" y="180.0" width="32.4" height="32.4" rx="4"/>
+        <text class="pad-x" x="862.2" y="199.8" text-anchor="middle">IPX</text>
+        <rect class="cast" x="837.0" y="215.8" width="8.1" height="7.6" style="fill:var(--faint)"/>
+        <text class="pad-x" x="848.7" y="223.0" text-anchor="start">13 ANT</text>
+        <rect class="cast" x="837.0" y="233.8" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="848.7" y="241.0" text-anchor="start">14</text>
+        <rect class="cast" x="837.0" y="269.8" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="848.7" y="277.0" text-anchor="start">15</text>
+        <rect class="cast" x="837.0" y="281.3" width="8.1" height="7.6" style="fill:#868e96"/>
+        <text class="pad-x" x="848.7" y="288.4" text-anchor="start">16</text>
+        <text class="pad-s" x="1008.9" y="421.2" text-anchor="middle">E01-2G4M27SX</text>
+        <rect class="ipx" x="972.0" y="372.6" width="34.2" height="34.2" rx="4"/>
+        <text class="pad-x" x="989.1" y="393.3" text-anchor="middle">IPX</text>
+        <circle cx="1008.0" cy="363.6" r="6.3" fill="#868e96"/>
+        <text class="pad-x" x="1019.7" y="380.7" text-anchor="start">9 GND</text>
+        <circle cx="1008.0" cy="494.1" r="6.3" fill="#868e96"/>
+        <text class="pad-x" x="996.3" y="486.9" text-anchor="end">10 GND</text>
+        <rect class="reg" x="842.4" y="378.0" width="90.0" height="108.0" rx="4"/>
+        <text class="d-t" x="875.7" y="414.0" text-anchor="middle">3V3</text>
+        <text class="d-xs" x="875.7" y="451.8" text-anchor="middle">buck</text>
+        <text class="d-xs" x="875.7" y="469.8" text-anchor="middle">≥600 mA</text>
+        <circle class="term" cx="932.4" cy="396.0" r="6.5" style="stroke:#e8590c"/>
+        <text class="pad-x" x="921.6" y="400.1" text-anchor="end">IN</text>
+        <circle class="term" cx="932.4" cy="432.0" r="6.5" style="stroke:#868e96"/>
+        <text class="pad-x" x="921.6" y="436.1" text-anchor="end">GND</text>
+        <circle class="term" cx="932.4" cy="468.0" r="6.5" style="stroke:#f08c00"/>
+        <text class="pad-x" x="921.6" y="472.1" text-anchor="end">OUT</text>
+        <path class="lead" style="stroke:#37b24d" d="M1201.5 182.0 L1150.2 182.0"/>
+        <path class="lead" style="stroke:#37b24d" d="M1150.2 182.0 L1150.2 423.1"/>
+        <path class="lead" style="stroke:#37b24d" d="M1150.2 307.0 L1125.0 307.0"/>
+        <circle cx="1150.2" cy="307.0" r="3.2" fill="#37b24d"/>
+        <path class="lead" style="stroke:#37b24d" d="M1150.2 423.1 L1125.0 423.1"/>
+        <circle cx="1150.2" cy="423.1" r="3.2" fill="#37b24d"/>
+        <circle cx="1201.5" cy="182.0" r="4.5" fill="#37b24d"/>
+        <circle cx="1150.2" cy="182.0" r="3.2" fill="#37b24d"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M1201.5 204.8 L1157.4 204.8"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M1157.4 204.8 L1157.4 411.7"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M1157.4 284.1 L1125.0 284.1"/>
+        <circle cx="1157.4" cy="284.1" r="3.2" fill="#4a7bd6"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M1157.4 411.7 L1125.0 411.7"/>
+        <circle cx="1157.4" cy="411.7" r="3.2" fill="#4a7bd6"/>
+        <circle cx="1201.5" cy="204.8" r="4.5" fill="#4a7bd6"/>
+        <circle cx="1157.4" cy="204.8" r="3.2" fill="#4a7bd6"/>
+        <path class="lead" style="stroke:#22b8cf" d="M1201.5 250.6 L1164.6 250.6"/>
+        <path class="lead" style="stroke:#22b8cf" d="M1164.6 250.6 L1164.6 434.5"/>
+        <path class="lead" style="stroke:#22b8cf" d="M1164.6 295.6 L1125.0 295.6"/>
+        <circle cx="1164.6" cy="295.6" r="3.2" fill="#22b8cf"/>
+        <path class="lead" style="stroke:#22b8cf" d="M1164.6 434.5 L1125.0 434.5"/>
+        <circle cx="1164.6" cy="434.5" r="3.2" fill="#22b8cf"/>
+        <circle cx="1201.5" cy="250.6" r="4.5" fill="#22b8cf"/>
+        <circle cx="1164.6" cy="250.6" r="3.2" fill="#22b8cf"/>
+        <path class="lead" style="stroke:#e64980" d="M1201.5 273.4 L1171.8 273.4"/>
+        <path class="lead" style="stroke:#e64980" d="M1171.8 273.4 L1171.8 445.9"/>
+        <path class="lead" style="stroke:#e64980" d="M1171.8 445.9 L1125.0 445.9"/>
+        <circle cx="1171.8" cy="445.9" r="3.2" fill="#e64980"/>
+        <circle cx="1201.5" cy="273.4" r="4.5" fill="#e64980"/>
+        <circle cx="1171.8" cy="273.4" r="3.2" fill="#e64980"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1201.5 342.0 L1179.0 342.0"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1179.0 342.0 L1179.0 457.4"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1179.0 457.4 L1125.0 457.4"/>
+        <circle cx="1179.0" cy="457.4" r="3.2" fill="#9b5de5"/>
+        <circle cx="1201.5" cy="342.0" r="4.5" fill="#9b5de5"/>
+        <circle cx="1179.0" cy="342.0" r="3.2" fill="#9b5de5"/>
+        <path class="lead" style="stroke:#e64980" d="M1201.5 410.6 L1186.2 410.6"/>
+        <path class="lead" style="stroke:#e64980" d="M1186.2 249.8 L1186.2 410.6"/>
+        <path class="lead" style="stroke:#e64980" d="M1186.2 249.8 L1125.0 249.8"/>
+        <circle cx="1186.2" cy="249.8" r="3.2" fill="#e64980"/>
+        <circle cx="1201.5" cy="410.6" r="4.5" fill="#e64980"/>
+        <circle cx="1186.2" cy="410.6" r="3.2" fill="#e64980"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1201.5 456.3 L1193.4 456.3"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1193.4 261.3 L1193.4 456.3"/>
+        <path class="lead" style="stroke:#9b5de5" d="M1193.4 261.3 L1125.0 261.3"/>
+        <circle cx="1193.4" cy="261.3" r="3.2" fill="#9b5de5"/>
+        <circle cx="1201.5" cy="456.3" r="4.5" fill="#9b5de5"/>
+        <circle cx="1193.4" cy="456.3" r="3.2" fill="#9b5de5"/>
+        <path class="lead" style="stroke:#e8590c" d="M1201.5 479.2 L1201.5 522.0 L951.3 522.0 L951.3 396.0 L932.4 396.0"/>
+        <circle cx="1201.5" cy="479.2" r="4.5" fill="#e8590c"/>
+        <path class="lead" style="stroke:#f08c00" d="M932.4 468.0 L942.3 468.0 L942.3 508.5 L1135.8 508.5 L1135.8 204.1"/>
+        <path class="lead" style="stroke:#f08c00" d="M1135.8 468.8 L1125.0 468.8"/>
+        <circle cx="1135.8" cy="468.8" r="3.2" fill="#f08c00"/>
+        <path class="lead" style="stroke:#f08c00" d="M1135.8 227.0 L1125.0 227.0"/>
+        <circle cx="1135.8" cy="227.0" r="3.2" fill="#f08c00"/>
+        <path class="lead" style="stroke:#f08c00" d="M1135.8 204.1 L1125.0 204.1"/>
+        <circle cx="1135.8" cy="204.1" r="3.2" fill="#f08c00"/>
+        <path class="lead" style="stroke:#868e96" d="M1254.6 182.0 L1268.1 182.0 L1268.1 149.4 L1143.0 149.4 L1143.0 388.8"/>
+        <circle cx="1254.6" cy="182.0" r="4.5" fill="#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M1143.0 192.7 L1125.0 192.7"/>
+        <circle cx="1143.0" cy="192.7" r="3.2" fill="#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M1143.0 238.4 L1125.0 238.4"/>
+        <circle cx="1143.0" cy="238.4" r="3.2" fill="#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M1143.0 318.4 L1125.0 318.4"/>
+        <circle cx="1143.0" cy="318.4" r="3.2" fill="#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M1143.0 388.8 L1125.0 388.8"/>
+        <circle cx="1143.0" cy="388.8" r="3.2" fill="#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M1143.0 350.1 L958.5 350.1 L958.5 432.0 L932.4 432.0"/>
+        <circle cx="1143.0" cy="350.1" r="3.2" fill="#868e96"/>
+        <rect x="1029.6" y="191.9" width="18" height="13" rx="3" style="fill:var(--panel);stroke:#f08c00;stroke-width:1.2"/>
+        <text class="pad-x" x="1038.6" y="201.3" text-anchor="middle" style="fill:#f08c00;font-weight:700">C1</text>
+        <rect x="1029.6" y="243.3" width="18" height="13" rx="3" style="fill:var(--panel);stroke:#e64980;stroke-width:1.2"/>
+        <text class="pad-x" x="1038.6" y="252.7" text-anchor="middle" style="fill:#e64980;font-weight:700">R1</text>
+        <rect x="1020.6" y="470.4" width="18" height="13" rx="3" style="fill:var(--panel);stroke:#f08c00;stroke-width:1.2"/>
+        <text class="pad-x" x="1029.6" y="479.8" text-anchor="middle" style="fill:#f08c00;font-weight:700">C2</text>
+        <rect x="1049.4" y="437.6" width="18" height="13" rx="3" style="fill:var(--panel);stroke:#e64980;stroke-width:1.2"/>
+        <text class="pad-x" x="1058.4" y="447.0" text-anchor="middle" style="fill:#e64980;font-weight:700">R2</text>
+        <rect x="1020.6" y="442.8" width="18" height="13" rx="3" style="fill:var(--panel);stroke:#9b5de5;stroke-width:1.2"/>
+        <text class="pad-x" x="1029.6" y="452.2" text-anchor="middle" style="fill:#9b5de5;font-weight:700">R3</text>
+        <text class="d-xs" x="832.5" y="597.6" text-anchor="start">C1 · C2 = 470 µF + 0.1 µF across VCC–GND at the pads (E07 11↔12, E01 1↔8)</text>
+        <text class="d-xs" x="832.5" y="617.4" text-anchor="start">R1 · R2 = 10k CSN→3V3 · R3 = 4.7k CE (pad 2)→GND · E01 pads 9, 10 are GND too</text>
+        <line x1="508.0" y1="182.0" x2="824.0" y2="182.0" style="stroke:#37b24d;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="522.0" y="174.0" width="140" height="16" rx="8"/>
+        <text class="tag-t" x="592.0" y="185.6" text-anchor="middle" style="fill:#868e96">1 · “GND” · GND</text>
+        <rect class="tag" x="670.0" y="174.0" width="140" height="16" rx="8"/>
+        <text class="tag-t" x="740.0" y="185.6" text-anchor="middle" style="fill:#37b24d">2 · “35” · MOSI</text>
+        <line x1="508.0" y1="204.8" x2="824.0" y2="204.8" style="stroke:#4a7bd6;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="196.8" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="208.4" text-anchor="middle" style="fill:#4a7bd6">pin 4 · “36” · MISO</text>
+        <line x1="508.0" y1="250.6" x2="824.0" y2="250.6" style="stroke:#22b8cf;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="242.6" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="254.2" text-anchor="middle" style="fill:#22b8cf">pin 8 · “25” · SCK</text>
+        <line x1="508.0" y1="273.4" x2="824.0" y2="273.4" style="stroke:#e64980;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="265.4" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="277.0" text-anchor="middle" style="fill:#e64980">pin 10 · “26” · nRF CSN</text>
+        <line x1="508.0" y1="319.1" x2="824.0" y2="319.1" style="stroke:#fab005;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="522.0" y="311.1" width="140" height="16" rx="8"/>
+        <text class="tag-t" x="592.0" y="322.7" text-anchor="middle" style="fill:#12b886">13 · “3” · Tab5 RX</text>
+        <rect class="tag" x="670.0" y="311.1" width="140" height="16" rx="8"/>
+        <text class="tag-t" x="740.0" y="322.7" text-anchor="middle" style="fill:#fab005">14 · “1/T” · Tab5 TX</text>
+        <line x1="508.0" y1="342.0" x2="824.0" y2="342.0" style="stroke:#9b5de5;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="334.0" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="345.6" text-anchor="middle" style="fill:#9b5de5">pin 16 · “17/T” · nRF CE</text>
+        <line x1="508.0" y1="410.6" x2="824.0" y2="410.6" style="stroke:#e64980;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="402.6" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="414.2" text-anchor="middle" style="fill:#e64980">pin 22 · “13” · CC CS</text>
+        <line x1="508.0" y1="456.3" x2="824.0" y2="456.3" style="stroke:#9b5de5;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="448.3" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="459.9" text-anchor="middle" style="fill:#9b5de5">pin 26 · “34” · CC GDO0</text>
+        <line x1="508.0" y1="479.2" x2="824.0" y2="479.2" style="stroke:#e8590c;stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round"/>
+        <rect class="tag" x="582.0" y="471.2" width="168" height="16" rx="8"/>
+        <text class="tag-t" x="666.0" y="482.8" text-anchor="middle" style="fill:#e8590c">pin 28 · “5V” · 5V</text>
+        <text class="d-t" x="666.0" y="52.2" text-anchor="middle">shared M-Bus pins</text>
+        <text class="d-xs" x="666.0" y="79.2" text-anchor="middle">same pin on both boards when stacked</text>
+        </svg>
+      </div>
+      <figcaption>Left: Board A, XIAO pads to bus taps. Right: Board B, the same bus pins fanned to the <span class="mono">E07</span> and <span class="mono">E01</span> castellations. Centre: the pins the two boards share once stacked — bus pin number, the <em>silk label printed on the proto board</em>, and the net it carries here. <span style="color:#22b8cf">SCK</span>/<span style="color:#37b24d">MOSI</span>/<span style="color:#4a7bd6">MISO</span> daisy-chain to both radios; each radio has its own <span style="color:#e64980">chip-select</span> and <span style="color:#9b5de5">control</span>.</figcaption>
+      <div class="legend">
+        <span class="lg"><span class="wire" style="background:#22b8cf"></span>SCK</span>
+        <span class="lg"><span class="wire" style="background:#37b24d"></span>MOSI</span>
+        <span class="lg"><span class="wire" style="background:#4a7bd6"></span>MISO</span>
+        <span class="lg"><span class="wire" style="background:#e64980"></span>chip-select</span>
+        <span class="lg"><span class="wire" style="background:#9b5de5"></span>control</span>
+        <span class="lg"><span class="wire" style="background:#12b886"></span>XIAO TX</span>
+        <span class="lg"><span class="wire" style="background:#fab005"></span>XIAO RX</span>
+        <span class="lg"><span class="wire" style="background:#f08c00"></span>3V3</span>
+        <span class="lg"><span class="wire" style="background:#e8590c"></span>5V</span>
+        <span class="lg"><span class="wire" style="background:#868e96"></span>GND</span>
+      </div>
+    </figure>
+
+    <h3>The shared-pin plan — what each bus pin carries</h3>
+    <p>This is the authoritative list; the diagram is its picture. The <em>silk</em> column is what's printed next to that pin on the PROTO-2.54 board (it uses the classic Core labels, so ignore the number's meaning — only the position matters). The <em>Tab5</em> column is what that same pin is on the tablet.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>M-Bus pins used by this build</caption>
+        <thead><tr><th>Bus pin</th><th>Silk</th><th>On the Tab5</th><th>Net here</th><th>Board A · XIAO pad</th><th>Board B · module pad</th></tr></thead>
+        <tbody>
+          <tr class="pwr"><td class="mono">28</td><td class="mono">5V</td><td>EXT 5V (switchable)</td><td><span class="wsw" style="background:#e8590c"></span>5V</td><td class="mono">5V (VBUS)</td><td class="mono">buck IN</td></tr>
+          <tr><td class="mono">1 (3, 5)</td><td class="mono">GND</td><td>GND</td><td><span class="wsw" style="background:#868e96"></span>GND</td><td class="mono">GND</td><td class="mono">E07 1, 12 · E01 8 · buck GND</td></tr>
+          <tr class="tap"><td class="mono">13</td><td class="mono">3</td><td class="mono">G38 · RXD0</td><td><span class="wsw" style="background:#12b886"></span>XIAO TX → Tab5</td><td class="mono">D6 (G11)</td><td>—</td></tr>
+          <tr class="tap"><td class="mono">14</td><td class="mono">1/T</td><td class="mono">G37 · TXD0</td><td><span class="wsw" style="background:#fab005"></span>Tab5 → XIAO RX</td><td class="mono">D7 (G12)</td><td>—</td></tr>
+          <tr><td class="mono">2</td><td class="mono">35</td><td class="mono">G16 · idle</td><td><span class="wsw" style="background:#37b24d"></span>MOSI</td><td class="mono">D10 (G10)</td><td class="mono">E07 2 · E01 5</td></tr>
+          <tr><td class="mono">4</td><td class="mono">36</td><td class="mono">G17 · idle</td><td><span class="wsw" style="background:#4a7bd6"></span>MISO</td><td class="mono">D9 (G9)</td><td class="mono">E07 4 · E01 6</td></tr>
+          <tr><td class="mono">8</td><td class="mono">25</td><td class="mono">G45 · idle</td><td><span class="wsw" style="background:#22b8cf"></span>SCK</td><td class="mono">D8 (G8)</td><td class="mono">E07 3 · E01 4</td></tr>
+          <tr><td class="mono">10</td><td class="mono">26</td><td class="mono">G52 · idle</td><td><span class="wsw" style="background:#e64980"></span>nRF24 CSN</td><td class="mono">D0 (G1)</td><td class="mono">E01 3</td></tr>
+          <tr><td class="mono">16</td><td class="mono">17/T</td><td class="mono">G6 · idle</td><td><span class="wsw" style="background:#9b5de5"></span>nRF24 CE</td><td class="mono">D1 (G0)</td><td class="mono">E01 2</td></tr>
+          <tr><td class="mono">22</td><td class="mono">13</td><td class="mono">G48 · idle</td><td><span class="wsw" style="background:#e64980"></span>CC1101 CSN</td><td class="mono">D4 (G23)</td><td class="mono">E07 7</td></tr>
+          <tr><td class="mono">26</td><td class="mono">34</td><td class="mono">G51 · idle</td><td><span class="wsw" style="background:#9b5de5"></span>CC1101 GDO0</td><td class="mono">D5 (G24)</td><td class="mono">E07 6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note stop"><span class="ic">✕</span><div>
+      <p><b>Shared pins reach the Tab5 too.</b> Seven of these nets ride on bus pins that are also ESP32-P4 GPIOs (<span class="mono">G16/G17/G45/G52/G6/G48/G51</span>). The MonsterC5 Tab5 app never configures them — it only uses <span class="mono">G37/G38</span> on the bus — so they float and the lines are yours. <b>Don't launch another Tab5 app that drives those pins while this stack is attached.</b></p>
+      <p><b>Never borrow:</b> pins <span class="mono">17/18</span> (the Tab5's live internal I²C, G31/G32), <span class="mono">24</span> (G35, boot strap), <span class="mono">25/27/29</span> (HVIN — the tablet's high-voltage DC input rail), <span class="mono">30</span> (BAT), <span class="mono">6</span> (EN). And don't tie the buck's output to pin <span class="mono">12</span> — that's the Tab5's own 3V3 rail.</p>
+    </div></div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Board B local nets — they never leave the radio board</caption>
+        <thead><tr><th>Net / part</th><th>Connects</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr class="pwr"><td><span class="wsw" style="background:#f08c00"></span>3V3 rail</td><td class="mono">buck OUT → E07 11 (VCC), E07 9 (RX_EN), E01 1 (VCC)</td><td>Radio supply. RX_EN high holds the E07's RF switch in receive.</td></tr>
+          <tr><td><span class="wsw" style="background:#868e96"></span>GND</td><td class="mono">E07 1, 12, 8 (TX_EN) · E01 8 · buck GND</td><td>TX_EN low for receive. E07 14–16 and E01 9, 10 are ground too — bridge them to the nearest GND pad for a better RF return.</td></tr>
+          <tr><td>C1, C2</td><td class="mono">470 µF + 0.1 µF: E07 11↔12 · E01 1↔8</td><td>Bulk + bypass right at each module. E07's VCC and GND are adjacent pads.</td></tr>
+          <tr><td>R1, R2</td><td class="mono">10k: E07 7 → 3V3 · E01 3 → 3V3</td><td>Hold both chip-selects high until the XIAO boots, so neither radio drives MISO.</td></tr>
+          <tr><td>R3</td><td class="mono">4.7k: E01 2 (CE) → GND</td><td>Keeps the nRF24's PA off at reset.</td></tr>
+          <tr class="rsv"><td>Leave open</td><td class="mono">E07 5 (GDO2), 10 (NC) · E01 7 (IRQ)</td><td>Unused by the firmware. E07 13 is the antenna pad — use the IPX connector instead.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- LAYOUT -->
+  <section id="layout">
+    <div class="sec-h"><span class="num">05</span><h2>Stacking &amp; assembly</h2></div>
+    <p class="sec-sub">The wiring diagram above <em>is</em> the layout — parts sit where they're drawn. These are the things the drawing can't show: how the boards stack, how a 1.27 mm module goes onto a 2.54 mm board, and how to read the pad numbers.</p>
+    <div class="grid g2">
+      <div class="card"><h4>Stack order</h4><p><b>Tab5 → Board A (Proto Module) → Board B (Proto Board).</b> Electrically the order doesn't matter — every bus pin is common to the whole stack — but putting the radios outermost keeps them away from the tablet and lets the IPX pigtails exit freely.</p></div>
+      <div class="card"><h4>Mounting the two SMD modules</h4><p>1.27 mm castellations don't land on 2.54 mm holes. <b>Insulate under each module</b> (Kapton or foam tape — the proto pads are bare copper and the modules have pads underneath), stick it down shield-up, then run <b>30 AWG</b> from each castellation. A 1.27→2.54 adapter also works; then wire by pad <em>number</em>, not position.</p></div>
+      <div class="card"><h4>Reading the pad numbers</h4><p>Shield up, pad edge at the top, pads count <b>right-to-left</b>: E07 <span class="mono">1…12</span>, E01 <span class="mono">1…8</span>. Flip the module and they count left-to-right. In the diagram the pad edge faces right, so <b>pad 1 is the bottom pad</b> on both modules.</p></div>
+      <div class="card"><h4>Bus tap pads</h4><p>Each M-Bus pin has a small solder pad beside the connector. <b>Even pins</b> are the inner column, next to the hole grid. <b>Odd pins</b> (GND, pin 13) are the outer column at the board edge — run round the end of the connector or use the labelled pads on the back.</p></div>
+      <div class="card"><h4>XIAO on the grid</h4><p>Pad rows are 15.24 mm apart — exactly <b>6 holes</b>. USB-C up: left column <span class="mono">D0…D6</span>, right column <span class="mono">5V, GND, 3V3, D10, D9, D8, D7</span>. Drawn in hole columns 6 and 12, rows 2–8, with the USB-C at the board edge.</p></div>
+      <div class="card"><h4>Check the height</h4><p>The gap between stacked boards is only a few millimetres in a classic Proto Module. A XIAO soldered flat is ≈4.5 mm; the radios are 2.4–3.0 mm. Lay the 470 µF cans on their side or use low-profile parts — or use the taller <b>Proto 13.2</b> frame.</p></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Pad geometry — from the Ebyte drawings</caption>
+        <thead><tr><th>Module</th><th>Body</th><th>Main pad row</th><th>Other pads</th></tr></thead>
+        <tbody>
+          <tr><td><b>E07-433M20S</b></td><td class="mono">18.0 × 32.0 × 3.0 mm</td><td>12 pads, 1.27 mm pitch; pads 1 and 12 are 2.01 mm in from the corners</td><td>Far edge: 13 ANT, 14–16 GND. IPX at the far-edge corner.</td></tr>
+          <tr><td><b>E01-2G4M27SX</b></td><td class="mono">14.5 × 18.0 × 2.4 mm</td><td>8 pads, 1.27 mm pitch; pads 1 and 8 are 2.80 mm in from the corners</td><td>9 and 10 (both GND) on the side edges, 13.0 mm from the pad edge.</td></tr>
+          <tr><td><b>PROTO-2.54 board</b></td><td class="mono">50 × 50 × 1.0 mm</td><td>260 holes, Ø1 mm, 2.54 mm pitch — 15 full rows of 14</td><td>2×15 M-Bus on one edge, 35.56 mm long, in line with the 15 full rows.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note info"><span class="ic">i</span><div>
+      <p><b>No SD on the C5 — and that frees up pads.</b> The MonsterC5 stores to the <b>Tab5's internal microSD</b>; nothing SD-related wires to the C5, so <span class="mono">D2</span> and <span class="mono">D3</span> stay free. If you want on-board <b>GPS</b>, there's room — but the stock GPS pins <span class="mono">G13/G14</span> aren't broken out on the XIAO, so remap the GPS UART onto those two pads in firmware. GPS <em>and</em> E07 transmit (<a href="#power">which also wants two pads</a>) won't both fit — for both, use the <a href="MonsterC5_on_Proto_Modules.html">DevKitC build</a>.</p>
+    </div></div>
+  </section>
+
+  <!-- POWER -->
+  <section id="power">
+    <div class="sec-h"><span class="num">06</span><h2>Power &amp; the PA switch</h2></div>
+    <p class="sec-sub">Both modules are <em>+PA</em> parts and both bite back if you skimp on the supply or feed them over 3.6 V. This is where builds that "almost work" fall down.</p>
+    <div class="grid g2">
+      <div class="card"><h4>Give the radios their own 3V3</h4><p>The E01 draws <b>~490 mA</b> at 27 dBm in millisecond bursts (RX ~22 mA). The XIAO's regulator — and its <span class="mono">3V3</span> pad — won't hold 3V3 under that. Run a <b>buck module (5V→3.3 V, ≥ 600 mA) from M-Bus 5V</b>, and put <b>470 µF + 0.1 µF</b> right at each radio's VCC/GND — they also swallow the buck's switching ripple. Star the grounds at the buck's − lead.</p></div>
+      <div class="card"><h4>3.3 V is the ceiling</h4><p><b>Over 3.6 V permanently damages both modules.</b> They are not 5 V-tolerant on any pin — power <em>or</em> signal. The XIAO is a 3.3 V part, so its pads are fine; just never let the M-Bus 5V touch a module pin.</p></div>
+    </div>
+    <h3>Driving the E07's RF switch (TX_EN / RX_EN)</h3>
+    <p>The E07-433M20S puts a PA and an antenna switch in front of the CC1101. Two pins steer it, and they're mutually exclusive:</p>
+    <ul class="tight">
+      <li><b>Receive / scan only</b> (what stock firmware does): tie <span class="mono">RX_EN → 3V3</span> and <span class="mono">TX_EN → GND</span>. The module sits in receive; the CC1101 talks over SPI as normal. No firmware change.</li>
+      <li><b>Transmit too:</b> wire <span class="mono">TX_EN</span> and <span class="mono">RX_EN</span> to two spare pads and drive <span class="mono">TX_EN</span> high (RX_EN low) only while sending, low again after. Never both high. The XIAO's two free pads (<span class="mono">D2/D3</span>) cover this — enough for the TX_EN/RX_EN pair <em>or</em> an optional GPS UART, but not both at once.</li>
+    </ul>
+    <div class="note warn"><span class="ic">!</span><p>The bare-CC1101 firmware never touches <span class="mono">TX_EN/RX_EN</span>. If you leave them floating the PA switch is undefined and range collapses — always tie them, even for receive. The plain <b>E07-433M10S</b> (10-pin, no PA) has no such pins; this applies only to the <b>M20S</b> you ordered.</p></div>
+  </section>
+
+  <!-- FLASH -->
+  <section id="flash">
+    <div class="sec-h"><span class="num">07</span><h2>Flash &amp; verify</h2></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div class="b"><h3>Build the dual-CS JanOS and flash the XIAO off-board</h3><p>Socket the XIAO so you can pull it. Check out the branch with the XIAO pin map (section 03), build for the C5 target, and flash over the XIAO's USB-C.</p>
+        <div class="code"><span class="c"># ESP32-C5 → IDF 6.1</span>
+<span class="k">source</span> ~/.espressif/v6.1/esp-idf/export.sh
+<span class="k">git</span> checkout feat/xiao-c5-dedicated-radio-pins
+<span class="k">idf.py</span> <span class="p">-C</span> JanOS/ESP32C5 set-target esp32c5 build flash</div></div></div>
+      <div class="step"><div class="n">2</div><div class="b"><h3>Stack the boards &amp; power from the Tab5</h3><p>Plug Board B onto Board A, then the pair onto the Tab5's M-Bus. M-Bus 5V (pin 28) is switchable — if the board is dark, enable the bus or power the XIAO from USB to prove the build first.</p></div></div>
+      <div class="step"><div class="n">3</div><div class="b"><h3>Confirm the link on the Tab5</h3><p>The Tab5 app talks UART0 at <b>115200 8N1</b> and expects JanOS <b>1.7.6+</b> (a mismatch warns, it doesn't block). A Monster appears when TX/RX are crossed (XIAO <span class="mono">D6→</span>M-Bus G38, <span class="mono">D7→</span>G37) and GND is common.</p></div></div>
+      <div class="step"><div class="n">4</div><div class="b"><h3>Prove each radio on its own CS</h3><p>No switch to flip: open the CC1101 app and run its self-test (answers on <span class="mono">D4</span>), then stop it and open the nRF24 app (answers on <span class="mono">D0</span>). A good SPI read-back on each means the shared bus and that radio's CSN/CE are right. Both are wired the whole time; only one app runs at once.</p></div></div>
+    </div>
+  </section>
+
+  <!-- FIXES -->
+  <section id="fixes">
+    <div class="sec-h"><span class="num">08</span><h2>If something's off</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Symptom → check</caption>
+        <thead><tr><th>Symptom</th><th>Likely cause / fix</th></tr></thead>
+        <tbody>
+          <tr><td>Tab5 shows no Monster</td><td>TX/RX not crossed — XIAO <span class="mono">D6→M-Bus G38 (pin 13)</span>, XIAO <span class="mono">D7→M-Bus G37 (pin 14)</span>; confirm common GND; only one link wired.</td></tr>
+          <tr><td>Board never powers up</td><td>M-Bus 5V (pin 28) is switchable and may be off — power the XIAO from USB-C to confirm, or enable the bus.</td></tr>
+          <tr><td>Neither radio detected, Wi-Fi fine</td><td>Running stock JanOS, not the dual-CS branch — the stock radio pins aren't on XIAO pads. Reflash the <a href="#firmware">re-pinned build</a>.</td></tr>
+          <tr><td>One radio works, the other dead</td><td>That radio's dedicated CS/ctrl is mis-wired. CC1101: <span class="mono">D4 → bus 22 → E07 pad 7</span>, <span class="mono">D5 → bus 26 → E07 pad 6</span>. nRF24: <span class="mono">D0 → bus 10 → E01 pad 3</span>, <span class="mono">D1 → bus 16 → E01 pad 2</span>. Check you counted the pads from the right end.</td></tr>
+          <tr><td>Radios fail only with the stack on the Tab5</td><td>Something on the tablet is driving a shared pin. Seven radio nets ride on bus pins that are also Tab5 GPIOs — confirm you're running the MonsterC5 app, and that no net landed on pins 17/18, 24 or 12.</td></tr>
+          <tr><td>Radios dead, XIAO fine</td><td>Board B has no supply: check bus pin 28 (5V) reaches the buck module, and that the two boards are fully seated so the shared pins actually connect.</td></tr>
+          <tr><td>Garbage on MISO when idle</td><td>Deselected radio isn't releasing the bus — its CSN isn't high. Fit R1 and R2 — 10k from each CSN (E07 pad 7, E01 pad 3) to 3V3.</td></tr>
+          <tr><td>E07 transmits weak / short range</td><td><span class="mono">TX_EN/RX_EN</span> floating. Tie <span class="mono">RX_EN→3V3, TX_EN→GND</span> for receive; drive them for TX.</td></tr>
+          <tr><td>Radio browns out / resets on TX</td><td>The 490 mA burst is sagging 3V3 — add the buck + 470 µF at the module. Don't power the radio from the XIAO's regulator or its 3V3 pad.</td></tr>
+          <tr><td>Radio dead after first power-up</td><td><b>&gt;3.6 V killed it.</b> Confirm the buck outputs 3.3 V and that no module pin ever saw 5V.</td></tr>
+          <tr><td>Captures aren't saving</td><td>There's no SD on the C5 — the MonsterC5 streams to the <span class="mono">Tab5's internal microSD</span>. Check the Tab5 has a card inserted and mounted; the C5 side needs no SD wiring.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>MonsterC5 on an M5Stack Module Proto · Seeed XIAO ESP32-C5 · dual-CS JanOS · E01-2G4M27SX + E07-433M20S · M5Stack Tab5 M-Bus</p>
+    <p class="srcs">Geometry &amp; pinouts from first-party sources: Ebyte <b>E07-433M20S</b> and <b>E01-2G4M27SX</b> mechanical drawings and pin tables (pad positions, 1.27 mm pitch, pad numbering; E01 ~490 mA TX @3.3 V) · <b>Seeed XIAO ESP32-C5</b> pinout &amp; pin map (wiki.seeedstudio.com) · <b>M5Stack PROTO-2.54</b> board drawing (50 × 50 mm, 260 holes) and Proto / Proto 13.2 module drawings · <b>M5Stack Tab5</b> M5-Bus table and board pin map (docs.m5stack.com; cross-checked against M5Unified's M-Bus pin table) · ESP32-C5 strapping pins (Espressif) · firmware pins from the JanOS <span class="mono">feat/xiao-c5-dedicated-radio-pins</span> branch. Diagram generated by <span class="mono">tools/gen_two_board_wiring.py</span>. Companions: <a href="M5MonsterC5_Setup_Guide.html">Setup Guide</a> · <a href="MonsterC5_on_Proto_Modules.html">DevKitC proto build (DPDT switch)</a>.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  function cur(){var t=null;try{t=localStorage.getItem('m5m-theme');}catch(e){}if(t)return t;return matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}
+  function apply(t){root.setAttribute('data-theme',t);btn.textContent=t==='light'?'☀':'☾';}
+  apply(cur());
+  btn.addEventListener('click',function(){var next=root.getAttribute('data-theme')==='light'?'dark':'light';apply(next);try{localStorage.setItem('m5m-theme',next);}catch(e){}});
+})();
+</script>
+
+</body></html>

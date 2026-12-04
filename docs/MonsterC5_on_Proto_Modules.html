@@ -1,0 +1,618 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Build the MonsterC5 on a Proto Module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#131a22; --panel-2:#0f151c; --line:#22303f;
+  --text:#e6edf3; --muted:#8a97a6; --faint:#5a6a79;
+  --accent:#4dd0e1; --accent-soft:rgba(77,208,225,.14);
+  --rf:#f5a623; --rf-soft:rgba(245,166,35,.14);
+  --green:#2ecc71; --green-soft:rgba(46,204,113,.14); --red:#e74c3c; --blue:#5aa9e6;
+  --shadow:0 1px 0 rgba(255,255,255,.02),0 8px 24px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef1f5; --panel:#ffffff; --panel-2:#f4f7fa; --line:#d5dde5;
+    --text:#14222f; --muted:#566673; --faint:#8a99a6;
+    --accent:#0c7c8f; --accent-soft:rgba(12,124,143,.12);
+    --rf:#b06a00; --rf-soft:rgba(176,106,0,.12);
+    --green:#1e8e4e; --green-soft:rgba(30,142,78,.12); --red:#c0392b; --blue:#2f6fb0;
+    --shadow:0 1px 2px rgba(20,34,47,.06),0 8px 24px rgba(20,34,47,.08);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef1f5; --panel:#ffffff; --panel-2:#f4f7fa; --line:#d5dde5;
+  --text:#14222f; --muted:#566673; --faint:#8a99a6;
+  --accent:#0c7c8f; --accent-soft:rgba(12,124,143,.12);
+  --rf:#b06a00; --rf-soft:rgba(176,106,0,.12);
+  --green:#1e8e4e; --green-soft:rgba(30,142,78,.12); --red:#c0392b; --blue:#2f6fb0;
+  --shadow:0 1px 2px rgba(20,34,47,.06),0 8px 24px rgba(20,34,47,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 "IBM Plex Sans",system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:11px 20px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .brand{font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:.5px;font-size:15px;white-space:nowrap}
+.bar .brand b{color:var(--accent)}
+.bar .tag{color:var(--muted);font-size:12px;font-family:"IBM Plex Mono",monospace;border-left:1px solid var(--line);padding-left:16px}
+.bar nav{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap}
+.bar nav a{color:var(--muted);text-decoration:none;font-size:13px;padding:5px 9px;border-radius:6px}
+.bar nav a:hover{color:var(--text);background:var(--accent-soft)}
+.tbtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:7px;width:34px;height:30px;cursor:pointer;font-size:14px;display:grid;place-items:center}
+.tbtn:hover{color:var(--text);border-color:var(--accent)}
+a:focus-visible,.tbtn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 88px}
+.hero{padding:52px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+.hero h1{font-size:clamp(30px,5.2vw,46px);line-height:1.05;margin:0 0 16px;font-weight:700;letter-spacing:-.5px;text-wrap:balance}
+.hero p{font-size:18px;color:var(--muted);max-width:62ch;margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.fact{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.fact .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+.fact .v{font-weight:600;font-size:14px}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin:0 0 6px}
+.sec-h .num{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-size:14px;font-weight:600}
+h2{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px;text-wrap:balance}
+.sec-sub{color:var(--muted);margin:0 0 24px;max-width:66ch}
+h3{font-size:16px;margin:26px 0 10px;font-weight:600;letter-spacing:.2px}
+p{max-width:72ch}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:currentColor}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:720px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 4px;font-size:15px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .price{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-size:13px;float:right}
+.pin{color:var(--accent)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:8px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+caption{caption-side:top;text-align:left;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);padding:12px 16px 0}
+th,td{padding:10px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--panel-2)}
+tbody tr:last-child td{border-bottom:0}
+td.mono,.num-col{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+td .sig{color:var(--accent);font-weight:600}
+tr.pwr td .sig{color:var(--rf)}
+tr.rsv td .sig{color:var(--red)}
+tr.tap td{background:var(--green-soft)}
+tr.tap td .sig{color:var(--green)}
+.note{display:flex;gap:12px;padding:14px 16px;border-radius:11px;margin:16px 0;border:1px solid var(--line);background:var(--panel)}
+.note .ic{font-family:"IBM Plex Mono",monospace;font-weight:600;flex:none;width:20px;text-align:center}
+.note p{margin:0;font-size:14px;color:var(--muted);max-width:none}
+.note p+p{margin-top:8px}
+.note.warn{border-color:color-mix(in srgb,var(--rf) 55%,var(--line));background:var(--rf-soft)}
+.note.warn .ic{color:var(--rf)}
+.note.stop{border-color:color-mix(in srgb,var(--red) 55%,var(--line));background:color-mix(in srgb,var(--red) 10%,transparent)}
+.note.stop .ic{color:var(--red)}
+.note.info .ic{color:var(--accent)}
+.note b{color:var(--text)}
+.code{background:#0c1117;border:1px solid #1d2732;border-radius:11px;padding:14px 16px;margin:12px 0;overflow-x:auto;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7;color:#cdd9e3}
+.code .c{color:#5f7285}.code .p{color:#4dd0e1}.code .s{color:#f5a623}.code .k{color:#8fd39a}
+.steps{display:grid;gap:14px;margin-top:8px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start}
+.step .n{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;color:var(--accent);border:1px solid var(--line);border-radius:9px;height:40px;display:grid;place-items:center;background:var(--panel)}
+.step .b h3{margin:6px 0 6px}.step .b p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
+figure{margin:8px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px;box-shadow:var(--shadow)}
+figure svg{display:block;max-width:100%;height:auto}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px;text-align:center;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 9px;background:var(--panel-2)}
+.lg .sw{width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+.lg .dot{width:9px;height:9px;border-radius:50%}
+.lg .wire{width:16px;height:3px;border-radius:2px}
+.d-t{fill:var(--text);font:600 13px "IBM Plex Sans",sans-serif}
+.d-s{fill:var(--muted);font:11px "IBM Plex Mono",monospace}
+.d-xs{fill:var(--muted);font:9.5px "IBM Plex Mono",monospace}
+.d-dim{fill:var(--accent);font:600 11px "IBM Plex Mono",monospace}
+.dimline{stroke:var(--accent);stroke-width:1}
+.board{fill:var(--panel-2);stroke:var(--line);stroke-width:1.5}
+.chip{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.pin-n{fill:var(--faint);font:10px "IBM Plex Mono",monospace}
+.pad{stroke:var(--line);stroke-width:1.4}
+.pad-gnd{fill:var(--panel-2)}
+.pad-pwr{fill:var(--rf-soft);stroke:color-mix(in srgb,var(--rf) 55%,var(--line))}
+.pad-bus{fill:var(--accent-soft);stroke:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.pad-free{fill:var(--panel)}
+.pad-rsv{fill:color-mix(in srgb,var(--red) 12%,transparent);stroke:color-mix(in srgb,var(--red) 50%,var(--line))}
+.pad-unk{fill:var(--panel-2);stroke-dasharray:4 3}
+.pad-t{fill:var(--text);font:600 12px "IBM Plex Mono",monospace}
+.term{fill:var(--panel);stroke:var(--text);stroke-width:1.5}
+.lead{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.jx{stroke:none}
+.tap-mark{fill:var(--green)}
+.wsw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:7px;border:1px solid rgba(0,0,0,.25)}
+footer{color:var(--muted);font-size:13px;padding:28px 0 0;text-align:center}
+footer .mono{color:var(--faint);font-size:12px}
+footer a{color:var(--faint)}
+ul.tight{margin:6px 0;padding-left:20px}
+ul.tight li{margin:4px 0;color:var(--muted);font-size:14.5px}
+ul.tight li b{color:var(--text)}
+.srcs{font-size:12.5px;color:var(--faint);line-height:1.7}
+.guidenav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 0;padding:9px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px}
+.guidenav .gn-label{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+.guidenav a,.guidenav .here{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);text-decoration:none;white-space:nowrap;line-height:1.3}
+.guidenav a{color:var(--muted);background:var(--panel)}
+.guidenav a:hover{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+.guidenav .here{color:var(--text);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));font-weight:600}
+.guidenav .gn-home{margin-left:auto;border-style:dashed}
+</style>
+
+<div class="bar">
+  <span class="brand">M5<b>MONSTER</b>C5</span>
+  <span class="tag">proto build · both radios wired</span>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#parts">Parts</a>
+    <a href="#wiring">Wiring</a>
+    <a href="#layout">Layout</a>
+    <a href="#power">Power</a>
+    <a href="#flash">Flash</a>
+    <a href="#fixes">Fixes</a>
+  </nav>
+  <button class="tbtn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+</div>
+
+<div class="wrap">
+
+  <nav class="guidenav" aria-label="Guides on this site">
+    <span class="gn-label">Guides</span>
+    <a href="M5MonsterC5_Setup_Guide.html">Setup</a>
+    <span class="here" aria-current="page">Proto · DevKitC</span>
+    <a href="MonsterC5_on_Proto_Modules_XIAO.html">Proto · XIAO</a>
+    <a class="gn-home" href="index.html">All tools ↗</a>
+  </nav>
+
+  <header class="hero">
+    <p class="eyebrow">ESP32-C5 · JanOS · E01 nRF24 + E07 CC1101 · M5-Bus</p>
+    <h1>Build the MonsterC5 on a Proto Module</h1>
+    <p>The build from the <a href="M5MonsterC5_Setup_Guide.html">M5MonsterC5 Setup Guide</a>, made real: an ESP32-C5 running JanOS with <b>both</b> an Ebyte <b>E01-2G4M27SX</b> (nRF24+PA/LNA) and an <b>E07-433M20S</b> (CC1101+PA) on one proto board, seated on the Tab5's M-Bus. Every wire is drawn where it goes — pin to pin, colour-coded, with the net list beside it.</p>
+    <div class="facts">
+      <div class="fact"><span class="k">Host link</span><span class="v">M-Bus UART0 · 4 wires</span></div>
+      <div class="fact"><span class="k">Radio bus</span><span class="v">C5 SPI2 · shared · select switch</span></div>
+      <div class="fact"><span class="k">Radios</span><span class="v">E01 2.4 GHz + E07 433 MHz</span></div>
+      <div class="fact"><span class="k">Modules</span><span class="v">1× or 2× M5 Proto</span></div>
+    </div>
+  </header>
+
+  <div class="note info" style="margin-top:28px"><span class="ic">i</span><div>
+    <p><b>The short version.</b> Both radios share the C5's one SPI2 bus (<span class="mono">SCK/MOSI/MISO</span>). They also share the single chip-select <span class="mono">G3</span> and control line <span class="mono">G4</span> that stock JanOS drives — so the two can't both sit live on the bus at once. A <b>DPDT slide switch</b> hands <span class="mono">G3+G4</span> to whichever radio you're running; you flash one radio app at a time anyway. Everything you need to buy and solder is below.</p>
+  </div></div>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <div class="sec-h"><span class="num">01</span><h2>What you're building, and the three real constraints</h2></div>
+    <p class="sec-sub">Nothing about the firmware changes — this is the Setup Guide's wiring moved onto a proto board, with both radios present. Three things make it more than "drop in two modules," and the whole build is shaped around them.</p>
+    <div class="grid g3">
+      <div class="card"><span class="price">constraint 1</span><h4>One radio at a time</h4><p>JanOS drives <b>one</b> chip-select (<span class="mono">G3</span>) and <b>one</b> control pin (<span class="mono">G4</span>) for the radio header. Tie both modules to them and they fight on <span class="mono">MISO</span>. The <b>select switch</b> connects only the radio you're using. You run the CC1101 app or the nRF24 app — never both — so nothing is lost.</p></div>
+      <div class="card"><span class="price">constraint 2</span><h4>The E07 has a PA switch</h4><p>The <b>E07-433M20S</b> is a <em>+PA</em> part: pins <span class="mono">TX_EN</span>/<span class="mono">RX_EN</span> steer its RF switch. Stock firmware doesn't drive them. For a receive/scan build you hard-tie <span class="mono">RX_EN→3V3, TX_EN→GND</span>. To transmit you wire both to spare GPIO (<a href="#power">Power &amp; PA</a>).</p></div>
+      <div class="card"><span class="price">constraint 3</span><h4>490 mA TX bursts</h4><p>The <b>E01</b> pulls <b>~490 mA</b> at 27 dBm. Don't hang that off the C5's little regulator — give the radios their own <b>3V3 LDO off M-Bus 5V</b> with a fat bulk cap. And both Ebyte parts are <b>1.27 mm SMD</b>: they need adapter boards, not a 2.54 mm hole.</p></div>
+    </div>
+
+    <h3>Two pin domains — keep them straight</h3>
+    <div class="grid g2">
+      <div class="card"><span class="price">host side</span><h4>The M-Bus tap — 4 wires</h4><p>All the proto board takes from the Tab5: <b>5V</b>, <b>GND</b>, and the UART0 pair <span class="mono">G37/G38</span> (ESP32-P4 pins). That is the <em>entire</em> interface to the tablet.</p></div>
+      <div class="card"><span class="price">board side</span><h4>The C5 build — its own GPIO</h4><p>The radios, their power and select switch hang off the <b>ESP32-C5's own</b> pins (<span class="mono">G6/G8/G5/G3/G4</span>), wired across the proto grid — never onto M-Bus pins. The C5's console <span class="mono">G11/G12</span> is the one net that bridges to the M-Bus tap.</p></div>
+    </div>
+  </section>
+
+  <!-- PARTS -->
+  <section id="parts">
+    <div class="sec-h"><span class="num">02</span><h2>Parts — what to buy</h2></div>
+    <p class="sec-sub">You already have the C5, the E01 and the E07. These are the bits that make all three work together on the board. Nothing here is exotic; the two that matter are the <b>1.27 mm adapters</b> and the <b>select switch</b>.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Bill of materials</caption>
+        <thead><tr><th>Part</th><th>Qty</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><b>M5Stack Module Proto (M001)</b></td><td class="mono">1–2</td><td>The board. One 54.2 mm board holds a XIAO C5 + both radios snugly; use two stacked if you fit a DevKitC-1 (it nearly fills a board on its own).</td></tr>
+          <tr><td><b>1.27 mm → 2.54 mm adapter / breakout</b></td><td class="mono">2</td><td><span class="sig" style="color:var(--rf)">Required.</span> The E01 (18×14.5) and E07 (18×32) are 1.27 mm stamp-hole SMD — they do <b>not</b> drop into a 2.54 mm grid. One SMD-to-DIP adapter per module, or hand-wire to the castellations with 30 AWG.</td></tr>
+          <tr><td><b>DPDT slide/toggle switch</b></td><td class="mono">1</td><td>Selects which radio owns <span class="mono">G3</span>(CS) + <span class="mono">G4</span>(ctrl). 2 poles × 2 throws. A 2×3 pin header + jumpers works too.</td></tr>
+          <tr><td><b>3V3 LDO, ≥ 600 mA</b> (AMS1117-3.3 or better)</td><td class="mono">1</td><td>Feeds the radios from M-Bus 5V so the C5's regulator never sees the 490 mA TX burst. A low-dropout part (e.g. MIC5219, TLV1117) runs cooler.</td></tr>
+          <tr><td><b>470 µF electrolytic + 0.1 µF ceramic</b></td><td class="mono">2 ea</td><td>Bulk + bypass, one pair right at each radio's VCC/GND. The PA/LNA modules brown-out without them.</td></tr>
+          <tr><td>2×15 M-Bus header or 4× flying leads</td><td class="mono">1</td><td>Taps the four M-Bus nets. Leads are safer until you've confirmed the M001 mates the Tab5 back (see note).</td></tr>
+          <tr><td>Male headers for the C5, 10k &amp; 4.7k resistors</td><td class="mono">—</td><td>Socket the C5 so you can reflash it off-board. Pull-ups keep the deselected radio's CSN high.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><span class="ic">!</span><div>
+      <p><b>Measure before you solder.</b> Footprints and pinouts here are from first-party datasheets (sources at the foot of the page). Confirm on your bench: <b>(1)</b> that your 1.27 mm adapter's pad order matches the module silk — Ebyte's pad drawings are image-only; <b>(2)</b> whether the M001 connector mechanically mates the Tab5's rear M-Bus before you rely on it (the M001 is a Core-stack module, the Tab5 a tablet) — if unsure, use flying leads; <b>(3)</b> your DevKitC-1 revision's header map against <a href="#wiring">the pin table</a> — v1.1 and v1.2 differ.</p>
+    </div></div>
+  </section>
+
+  <!-- WIRING -->
+  <section id="wiring">
+    <div class="sec-h"><span class="num">03</span><h2>Wiring — where every wire goes</h2></div>
+    <p class="sec-sub">Two harnesses. First the four wires to the Tab5. Then the radio bus: the C5's SPI2 fanned to both modules, with the select switch on the shared chip-select and control lines.</p>
+
+    <h3>Harness A — the C5 to the Tab5 (4 wires)</h3>
+    <figure>
+      <svg viewBox="0 0 760 310" role="img" aria-label="Wiring diagram: the ESP32-C5 console pins connect to four M-Bus pads. C5 G11 TX crosses to M-Bus pin 13 G38, C5 G12 RX crosses to M-Bus pin 14 G37, 5V to pin 28, GND to pin 1.">
+        <!-- C5 block -->
+        <rect class="board" x="40" y="70" width="150" height="180" rx="8"/>
+        <text class="d-t" x="115" y="96" text-anchor="middle">ESP32-C5</text>
+        <text class="d-s" x="115" y="112" text-anchor="middle">console UART0</text>
+        <!-- C5 right-edge terminals -->
+        <circle class="term" cx="190" cy="140" r="5" style="stroke:#e8590c"/>
+        <text class="pad-t" x="178" y="136" text-anchor="end">5V<tspan class="d-xs" dx="2">J1-14</tspan></text>
+        <circle class="term" cx="190" cy="172" r="5" style="stroke:#868e96"/>
+        <text class="pad-t" x="178" y="168" text-anchor="end">GND<tspan class="d-xs" dx="2">J1-15</tspan></text>
+        <circle class="term" cx="190" cy="204" r="5" style="stroke:#37b24d"/>
+        <text class="pad-t" x="178" y="200" text-anchor="end">G11<tspan class="d-xs" dx="2">TX · J3-2</tspan></text>
+        <circle class="term" cx="190" cy="236" r="5" style="stroke:#4a7bd6"/>
+        <text class="pad-t" x="178" y="232" text-anchor="end">G12<tspan class="d-xs" dx="2">RX · J3-3</tspan></text>
+        <!-- M-Bus header -->
+        <rect class="board" x="560" y="40" width="150" height="238" rx="8"/>
+        <text class="d-t" x="635" y="28" text-anchor="middle">Tab5 M-Bus (2×15)</text>
+        <circle class="term" cx="600" cy="236" r="5" style="stroke:#e8590c"/>
+        <text class="pad-t" x="612" y="232">5V · pin 28</text>
+        <circle class="term" cx="600" cy="70" r="5" style="stroke:#868e96"/>
+        <text class="pad-t" x="612" y="66">GND · pin 1</text>
+        <circle class="term" cx="600" cy="140" r="5" style="stroke:#4a7bd6"/>
+        <text class="pad-t" x="612" y="136">G37 · pin 14 <tspan class="d-xs">(P4 TXD)</tspan></text>
+        <circle class="term" cx="600" cy="172" r="5" style="stroke:#37b24d"/>
+        <text class="pad-t" x="612" y="168">G38 · pin 13 <tspan class="d-xs">(P4 RXD)</tspan></text>
+        <!-- leads -->
+        <path class="lead" style="stroke:#e8590c" d="M195 140 C 360 140, 430 236, 595 236"/>
+        <path class="lead" style="stroke:#868e96" d="M195 172 C 330 172, 460 70, 595 70"/>
+        <path class="lead" style="stroke:#37b24d" d="M195 204 C 360 204, 440 172, 595 172"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M195 236 C 380 236, 430 140, 595 140"/>
+        <text class="d-xs" x="400" y="258" text-anchor="middle">TX↔RX cross over · common GND · one link only</text>
+      </svg>
+      <figcaption>The whole interface to the tablet. <b>C5 TX (G11) → M-Bus G38</b> and <b>C5 RX (G12) → M-Bus G37</b> — the pair crosses. 5V on pin 28 is switchable; GND is common. Pick <em>one</em> link (M-Bus, Grove, or the USB port) — they all land on the same UART0.</figcaption>
+      <div class="legend">
+        <span class="lg"><span class="wire" style="background:#e8590c"></span>5V</span>
+        <span class="lg"><span class="wire" style="background:#868e96"></span>GND</span>
+        <span class="lg"><span class="wire" style="background:#37b24d"></span>C5 TX → Tab5 RX</span>
+        <span class="lg"><span class="wire" style="background:#4a7bd6"></span>C5 RX ← Tab5 TX</span>
+      </div>
+    </figure>
+
+    <h3>Harness B — the radio bus (C5 to both modules)</h3>
+    <p>The C5's SPI2 (<span class="mono">SCK G6 / MOSI G8 / MISO G5</span>) is a <b>shared bus</b>: every device hangs off the same three wires. Both radios tap it. What makes a device respond is its own chip-select. Stock JanOS gives the radio header exactly one — <span class="mono">G3</span> — plus one control line <span class="mono">G4</span> (the CC1101's GDO0 / the nRF24's CE). The <b>select switch</b> routes that pair to one module. The other module sits on the bus with its CSN pulled high: deselected, MISO tri-stated, silent.</p>
+    <figure>
+      <svg viewBox="0 0 920 760" role="img" aria-label="Radio-bus wiring diagram. The ESP32-C5 drives a shared SPI2 bus of three rails SCK, MOSI, MISO that both the E07 CC1101 on the left and the E01 nRF24 on the right tap. A DPDT select switch routes chip-select G3 and control G4 to one radio. A 3V3 LDO off 5V powers both radios with bulk caps.">
+        <!-- ===== C5 block ===== -->
+        <rect class="board" x="150" y="36" width="620" height="78" rx="9"/>
+        <text class="d-t" x="460" y="62" text-anchor="middle">ESP32-C5-DevKitC-1 — stock JanOS pins</text>
+        <text class="d-s" x="460" y="80" text-anchor="middle">the radio bus + chip-select + control leave these pads</text>
+        <!-- C5 terminals along bottom (y=114) -->
+        <!-- 5V -->
+        <circle class="term" cx="210" cy="114" r="5.5" style="stroke:#e8590c"/>
+        <text class="pad-t" x="210" y="134" text-anchor="middle">5V</text><text class="d-xs" x="210" y="147" text-anchor="middle">J1-14</text>
+        <!-- GND -->
+        <circle class="term" cx="282" cy="114" r="5.5" style="stroke:#868e96"/>
+        <text class="pad-t" x="282" y="134" text-anchor="middle">GND</text><text class="d-xs" x="282" y="147" text-anchor="middle">J1-15</text>
+        <!-- G3 CS -->
+        <circle class="term" cx="372" cy="114" r="5.5" style="stroke:#e64980"/>
+        <text class="pad-t" x="372" y="134" text-anchor="middle">G3</text><text class="d-xs" x="372" y="147" text-anchor="middle">CS · J1-4</text>
+        <!-- G6 SCK -->
+        <circle class="term" cx="442" cy="114" r="5.5" style="stroke:#22b8cf"/>
+        <text class="pad-t" x="442" y="134" text-anchor="middle">G6</text><text class="d-xs" x="442" y="147" text-anchor="middle">SCK · J1-7</text>
+        <!-- G8 MOSI -->
+        <circle class="term" cx="512" cy="114" r="5.5" style="stroke:#37b24d"/>
+        <text class="pad-t" x="512" y="134" text-anchor="middle">G8</text><text class="d-xs" x="512" y="147" text-anchor="middle">MOSI · J1-9</text>
+        <!-- G5 MISO -->
+        <circle class="term" cx="588" cy="114" r="5.5" style="stroke:#4a7bd6"/>
+        <text class="pad-t" x="588" y="134" text-anchor="middle">G5</text><text class="d-xs" x="588" y="147" text-anchor="middle">MISO · J3-9</text>
+        <!-- G4 ctrl -->
+        <circle class="term" cx="662" cy="114" r="5.5" style="stroke:#9b5de5"/>
+        <text class="pad-t" x="662" y="134" text-anchor="middle">G4</text><text class="d-xs" x="662" y="147" text-anchor="middle">ctrl · J3-8</text>
+
+        <!-- ===== SPI2 bus band ===== -->
+        <rect x="96" y="246" width="724" height="70" rx="8" fill="var(--accent-soft)" stroke="color-mix(in srgb,var(--accent) 45%,var(--line))" stroke-width="1.2"/>
+        <text class="d-s" x="104" y="240" text-anchor="start">SPI2 bus — shared by both radios</text>
+        <!-- rails -->
+        <line x1="112" y1="266" x2="806" y2="266" style="stroke:#22b8cf;stroke-width:2.6"/>
+        <text class="d-xs" x="112" y="262" style="fill:#22b8cf">SCK</text>
+        <line x1="112" y1="288" x2="806" y2="288" style="stroke:#37b24d;stroke-width:2.6"/>
+        <text class="d-xs" x="112" y="284" style="fill:#37b24d">MOSI</text>
+        <line x1="112" y1="310" x2="806" y2="310" style="stroke:#4a7bd6;stroke-width:2.6"/>
+        <text class="d-xs" x="112" y="306" style="fill:#4a7bd6">MISO</text>
+        <!-- C5 drops into bus -->
+        <path class="lead" style="stroke:#22b8cf" d="M442 119 L442 266"/><circle class="jx" cx="442" cy="266" r="3.4" fill="#22b8cf"/>
+        <path class="lead" style="stroke:#37b24d" d="M512 119 L512 288"/><circle class="jx" cx="512" cy="288" r="3.4" fill="#37b24d"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M588 119 L588 310"/><circle class="jx" cx="588" cy="310" r="3.4" fill="#4a7bd6"/>
+
+        <!-- ===== DPDT switch ===== -->
+        <rect class="chip" x="392" y="372" width="170" height="92" rx="8"/>
+        <text class="d-t" x="477" y="394" text-anchor="middle">DPDT select</text>
+        <text class="d-xs" x="477" y="408" text-anchor="middle">flip toward the radio you run</text>
+        <!-- pole commons fed from G3/G4 -->
+        <path class="lead" style="stroke:#e64980" d="M372 119 L372 350 L430 350 L430 372"/>
+        <path class="lead" style="stroke:#9b5de5" d="M662 119 L662 340 L524 340 L524 372"/>
+        <circle class="jx" cx="430" cy="372" r="3.4" fill="#e64980"/>
+        <circle class="jx" cx="524" cy="372" r="3.4" fill="#9b5de5"/>
+        <text class="d-xs" x="412" y="430" text-anchor="middle" style="fill:#e64980">CS</text>
+        <text class="d-xs" x="542" y="430" text-anchor="middle" style="fill:#9b5de5">ctrl</text>
+        <text class="d-xs" x="406" y="456" text-anchor="middle">◄ E07</text>
+        <text class="d-xs" x="548" y="456" text-anchor="middle">E01 ►</text>
+
+        <!-- ===== E07 module (left) ===== -->
+        <rect class="board" x="64" y="534" width="268" height="190" rx="9"/>
+        <text class="d-t" x="198" y="560" text-anchor="middle">E07-433M20S</text>
+        <text class="d-s" x="198" y="576" text-anchor="middle">CC1101 + PA · 433 MHz</text>
+        <!-- E07 top terminals (facing up), y=534 -->
+        <circle class="term" cx="104" cy="534" r="5" style="stroke:#37b24d"/><text class="d-xs" x="104" y="522" text-anchor="middle">MOSI·2</text>
+        <circle class="term" cx="148" cy="534" r="5" style="stroke:#22b8cf"/><text class="d-xs" x="148" y="522" text-anchor="middle">SCK·3</text>
+        <circle class="term" cx="192" cy="534" r="5" style="stroke:#4a7bd6"/><text class="d-xs" x="192" y="522" text-anchor="middle">MISO·4</text>
+        <circle class="term" cx="244" cy="534" r="5" style="stroke:#e64980"/><text class="d-xs" x="244" y="522" text-anchor="middle">CSN·7</text>
+        <circle class="term" cx="292" cy="534" r="5" style="stroke:#9b5de5"/><text class="d-xs" x="292" y="522" text-anchor="middle">GDO0·6</text>
+        <!-- E07 power on right edge (labels inside the module) -->
+        <circle class="term" cx="332" cy="612" r="5" style="stroke:#f08c00"/><text class="pad-t" x="318" y="608" text-anchor="end">VCC·11</text>
+        <circle class="term" cx="332" cy="648" r="5" style="stroke:#868e96"/><text class="pad-t" x="318" y="644" text-anchor="end">GND·1,12</text>
+        <!-- E07 PA ties on left edge: local tie to 3V3 / GND -->
+        <circle class="term" cx="64" cy="604" r="5" style="stroke:#f08c00"/>
+        <path class="lead" style="stroke:#f08c00" d="M59 604 L32 604"/>
+        <text class="d-xs" x="28" y="600" text-anchor="end" style="fill:#f08c00">3V3</text>
+        <text class="d-xs" x="76" y="600">RX_EN·9</text>
+        <circle class="term" cx="64" cy="640" r="5" style="stroke:#868e96"/>
+        <path class="lead" style="stroke:#868e96" d="M59 640 L32 640"/>
+        <text class="d-xs" x="28" y="636" text-anchor="end" style="fill:#868e96">GND</text>
+        <text class="d-xs" x="76" y="636">TX_EN·8</text>
+        <text class="d-xs" x="198" y="706" text-anchor="middle">RX_EN→3V3 · TX_EN→GND  (receive-ready; drive both to TX)</text>
+
+        <!-- ===== E01 module (right) ===== -->
+        <rect class="board" x="584" y="534" width="272" height="190" rx="9"/>
+        <text class="d-t" x="720" y="560" text-anchor="middle">E01-2G4M27SX</text>
+        <text class="d-s" x="720" y="576" text-anchor="middle">nRF24 + PA/LNA · 2.4 GHz</text>
+        <circle class="term" cx="624" cy="534" r="5" style="stroke:#37b24d"/><text class="d-xs" x="624" y="522" text-anchor="middle">MOSI·5</text>
+        <circle class="term" cx="668" cy="534" r="5" style="stroke:#22b8cf"/><text class="d-xs" x="668" y="522" text-anchor="middle">SCK·4</text>
+        <circle class="term" cx="712" cy="534" r="5" style="stroke:#4a7bd6"/><text class="d-xs" x="712" y="522" text-anchor="middle">MISO·6</text>
+        <circle class="term" cx="764" cy="534" r="5" style="stroke:#e64980"/><text class="d-xs" x="764" y="522" text-anchor="middle">CSN·3</text>
+        <circle class="term" cx="812" cy="534" r="5" style="stroke:#9b5de5"/><text class="d-xs" x="812" y="522" text-anchor="middle">CE·2</text>
+        <circle class="term" cx="584" cy="612" r="5" style="stroke:#f08c00"/><text class="pad-t" x="572" y="608" text-anchor="end">VCC·1</text>
+        <circle class="term" cx="584" cy="648" r="5" style="stroke:#868e96"/><text class="pad-t" x="572" y="644" text-anchor="end">GND·8</text>
+        <text class="d-xs" x="720" y="700" text-anchor="middle">IRQ·7 → not connected · pads 9, 10 = GND</text>
+
+        <!-- ===== bus taps to radios ===== -->
+        <!-- E07 taps up -->
+        <path class="lead" style="stroke:#37b24d" d="M104 288 L104 534"/><circle class="jx" cx="104" cy="288" r="3.4" fill="#37b24d"/>
+        <path class="lead" style="stroke:#22b8cf" d="M148 266 L148 534"/><circle class="jx" cx="148" cy="266" r="3.4" fill="#22b8cf"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M192 310 L192 534"/><circle class="jx" cx="192" cy="310" r="3.4" fill="#4a7bd6"/>
+        <!-- E01 taps up -->
+        <path class="lead" style="stroke:#37b24d" d="M624 288 L624 534"/><circle class="jx" cx="624" cy="288" r="3.4" fill="#37b24d"/>
+        <path class="lead" style="stroke:#22b8cf" d="M668 266 L668 534"/><circle class="jx" cx="668" cy="266" r="3.4" fill="#22b8cf"/>
+        <path class="lead" style="stroke:#4a7bd6" d="M712 310 L712 534"/><circle class="jx" cx="712" cy="310" r="3.4" fill="#4a7bd6"/>
+
+        <!-- ===== DPDT to radios: CS + ctrl ===== -->
+        <path class="lead" style="stroke:#e64980" d="M410 464 L410 500 L244 500 L244 534"/>
+        <path class="lead" style="stroke:#9b5de5" d="M424 464 L424 492 L292 492 L292 534"/>
+        <path class="lead" style="stroke:#e64980" d="M544 464 L544 500 L764 500 L764 534"/>
+        <path class="lead" style="stroke:#9b5de5" d="M530 464 L530 492 L812 492 L812 534"/>
+
+        <!-- ===== Power: 5V -> LDO -> 3V3, GND ===== -->
+        <rect class="chip" x="398" y="588" width="158" height="62" rx="8"/>
+        <text class="d-t" x="477" y="612" text-anchor="middle">3V3 LDO</text>
+        <text class="d-xs" x="477" y="628" text-anchor="middle">≥600 mA + 470 µF</text>
+        <!-- 5V from C5, down the gap between E07 and the DPDT, into the LDO -->
+        <path class="lead" style="stroke:#e8590c" d="M210 119 L210 228 L360 228 L360 672 L430 672 L430 650"/>
+        <text class="d-xs" x="366" y="250" style="fill:#e8590c">5V</text>
+        <!-- 3V3 out: left to E07 VCC, right to E01 VCC -->
+        <path class="lead" style="stroke:#f08c00" d="M398 612 L332 612"/>
+        <path class="lead" style="stroke:#f08c00" d="M556 612 L584 612"/>
+        <!-- GND: C5 down the gap to a bottom rail, taps up to E07, E01, LDO -->
+        <path class="lead" style="stroke:#868e96" d="M282 119 L282 240 L344 240 L344 702"/>
+        <path class="lead" style="stroke:#868e96" d="M332 702 L584 702"/>
+        <path class="lead" style="stroke:#868e96" d="M332 648 L332 702"/>
+        <path class="lead" style="stroke:#868e96" d="M584 648 L584 702"/>
+        <path class="lead" style="stroke:#868e96" d="M510 650 L510 702"/>
+        <circle class="jx" cx="344" cy="702" r="3.4" fill="#868e96"/>
+        <circle class="jx" cx="510" cy="702" r="3.4" fill="#868e96"/>
+        <circle class="jx" cx="584" cy="702" r="3.4" fill="#868e96"/>
+      </svg>
+      <figcaption>The radio harness. The three bus rails (<span style="color:#22b8cf">SCK</span>/<span style="color:#37b24d">MOSI</span>/<span style="color:#4a7bd6">MISO</span>) run across the board; the C5 drives them and <b>both radios tap the same rails</b>. The <span style="color:#e64980">chip-select G3</span> and <span style="color:#9b5de5">control G4</span> go through the DPDT switch to one radio at a time. The <span style="color:#f08c00">3V3 LDO</span> off <span style="color:#e8590c">5V</span> powers both; <span style="color:#868e96">GND</span> is common. E07 <span class="mono">RX_EN</span> ties to 3V3 for receive.</figcaption>
+      <div class="legend">
+        <span class="lg"><span class="wire" style="background:#22b8cf"></span>SCK</span>
+        <span class="lg"><span class="wire" style="background:#37b24d"></span>MOSI</span>
+        <span class="lg"><span class="wire" style="background:#4a7bd6"></span>MISO</span>
+        <span class="lg"><span class="wire" style="background:#e64980"></span>CS (G3)</span>
+        <span class="lg"><span class="wire" style="background:#9b5de5"></span>ctrl (G4)</span>
+        <span class="lg"><span class="wire" style="background:#f08c00"></span>3V3</span>
+        <span class="lg"><span class="wire" style="background:#e8590c"></span>5V</span>
+        <span class="lg"><span class="wire" style="background:#868e96"></span>GND</span>
+      </div>
+    </figure>
+
+    <div class="note info"><span class="ic">i</span><p><b>Pad numbers follow the Ebyte drawings.</b> E07-433M20S: 12 pads on one edge (1 GND … 12 GND) plus 13 ANT and 14–16 GND on the far edge. E01-2G4M27SX: 8 pads on one edge (1 VCC, 2 CE, 3 CSN, 4 SCK, 5 MOSI, 6 MISO, 7 IRQ, 8 GND) plus 9, 10 GND on the sides. Shield up, pad edge away from you, they count right-to-left. For a to-scale drawing with the castellations in their real positions, see the <a href="MonsterC5_on_Proto_Modules_XIAO.html#wiring">XIAO two-board build</a>.</p></div>
+
+    <h3>The net list — every connection</h3>
+    <p>This is the authoritative wire-by-wire list; the diagram is its picture. Colours match. C5 pins give the DevKitC-1 v1.2 header position so you know which hole to use.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Shared SPI2 bus — three wires, both radios on them</caption>
+        <thead><tr><th>Net</th><th>C5 pin</th><th>→ E07 (CC1101)</th><th>→ E01 (nRF24)</th></tr></thead>
+        <tbody>
+          <tr><td><span class="wsw" style="background:#22b8cf"></span>SCK</td><td class="mono">G6 · J1-7</td><td class="mono">pin 3 SCK</td><td class="mono">pin 4 SCK</td></tr>
+          <tr><td><span class="wsw" style="background:#37b24d"></span>MOSI</td><td class="mono">G8 · J1-9</td><td class="mono">pin 2 MOSI</td><td class="mono">pin 5 MOSI</td></tr>
+          <tr><td><span class="wsw" style="background:#4a7bd6"></span>MISO</td><td class="mono">G5 · J3-9</td><td class="mono">pin 4 MISO/GDO1</td><td class="mono">pin 6 MISO</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Chip-select &amp; control — through the DPDT switch (one radio live)</caption>
+        <thead><tr><th>Net</th><th>C5 pin</th><th>Switch → E07</th><th>Switch → E01</th></tr></thead>
+        <tbody>
+          <tr><td><span class="wsw" style="background:#e64980"></span>Chip-select</td><td class="mono">G3 · J1-4</td><td class="mono">pin 7 CSN</td><td class="mono">pin 3 CSN</td></tr>
+          <tr><td><span class="wsw" style="background:#9b5de5"></span>Control</td><td class="mono">G4 · J3-8</td><td class="mono">pin 6 GDO0</td><td class="mono">pin 2 CE</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Power, PA &amp; the pins you don't wire to the bus</caption>
+        <thead><tr><th>Net / pin</th><th>E07 (CC1101)</th><th>E01 (nRF24)</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr class="pwr"><td><span class="wsw" style="background:#f08c00"></span>VCC 3V3</td><td class="mono">pin 11</td><td class="mono">pin 1</td><td>from the LDO, not the C5 regulator</td></tr>
+          <tr><td><span class="wsw" style="background:#868e96"></span>GND</td><td class="mono">pins 1, 12 (14–16)</td><td class="mono">pins 8, 9, 10</td><td>common; star at the LDO</td></tr>
+          <tr><td>RX_EN</td><td class="mono">pin 9 → 3V3</td><td>—</td><td>PA RF-switch: high = receive-ready</td></tr>
+          <tr><td>TX_EN</td><td class="mono">pin 8 → GND</td><td>—</td><td>tie low for RX; drive high to transmit</td></tr>
+          <tr><td>CE</td><td>—</td><td class="mono">pin 2 (= G4 ctrl)</td><td>chip-enable, shares the control line</td></tr>
+          <tr class="rsv"><td>IRQ</td><td>—</td><td class="mono">pin 7 → n/c</td><td>firmware polls; leave open</td></tr>
+          <tr class="rsv"><td>GDO2</td><td class="mono">pin 5 → n/c</td><td>—</td><td>dropped by firmware</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="remap">Want both live, no switch? Remap the firmware.</h3>
+    <p>The switch exists because stock JanOS hard-codes <span class="mono">CS=G3</span> and <span class="mono">ctrl=G4</span> for both radios. Give each radio its <em>own</em> chip-select in the firmware and you can leave both wired permanently — no switch, though still one app at a time. Edit the two headers, pick free C5 pins, rebuild:</p>
+    <div class="code"><span class="c">// JanOS/ESP32C5/components/cc1101/include/cc1101.h</span>
+<span class="k">#define</span> CC1101_PIN_CS    <span class="s">3</span>    <span class="c">// keep G3 for the CC1101</span>
+<span class="k">#define</span> CC1101_PIN_GDO0  <span class="s">4</span>
+<span class="c">// JanOS/ESP32C5/components/nrf24_jammer/nrf24_jammer.c</span>
+<span class="k">#define</span> NRF24_CS_PIN     <span class="s">1</span>    <span class="c">// move nRF24 CSN to a free pin (e.g. G1 / J1-6)</span>
+<span class="k">#define</span> NRF24_CE_PIN     <span class="s">0</span>    <span class="c">// move nRF24 CE   to a free pin (e.g. G0 / J1-5)</span></div>
+    <p>Then skip the DPDT: wire E07 CSN→G3, E01 CSN→G1, E07 GDO0→G4, E01 CE→G0, everything else as the net list. Keep clear of the strapping pins (<span class="mono">G2/G7/G25/G26/G27/G28</span>) when you choose.</p>
+    <div class="note info"><span class="ic">i</span><p><b>Already done for you on the XIAO.</b> The <a href="MonsterC5_on_Proto_Modules_XIAO.html">XIAO C5 build</a> ships a JanOS branch with exactly this dual-chip-select remap (plus the XIAO's own pad map), with both radios drawn wired at once and no switch. If you're on a XIAO — or just want the no-switch wiring worked end to end — start there.</p></div>
+  </section>
+
+  <!-- LAYOUT -->
+  <section id="layout">
+    <div class="sec-h"><span class="num">04</span><h2>Layout — where it sits on the board</h2></div>
+    <p class="sec-sub">Drawn to scale from measured parts on the 54.2 mm M001 grid (2.54 mm pitch). A XIAO C5 leaves room for both radios on one board; a DevKitC-1 wants the second module.</p>
+    <figure>
+      <svg viewBox="0 0 620 470" role="img" aria-label="To-scale top view of an M5Stack Module Proto, 54.2 mm square on a 2.54 mm grid, carrying a XIAO ESP32-C5, the E07 CC1101 and E01 nRF24 on adapter boards, a DPDT select switch, a 3V3 LDO, and the 2x15 M-Bus connector along the bottom edge.">
+        <!-- proto board 54.2mm -> 380px (7.01 px/mm) -->
+        <rect class="board" x="120" y="40" width="380" height="380" rx="8"/>
+        <text class="d-dim" x="310" y="30" text-anchor="middle">M5Stack Module Proto — 54.2 × 54.2 mm</text>
+        <!-- grid dots (every ~2.54mm = ~17.8px, draw sparse) -->
+        <g fill="var(--line)">
+          <!-- a light suggestion of the grid, every 3rd hole -->
+          <circle cx="155" cy="75" r="1"/><circle cx="208" cy="75" r="1"/><circle cx="262" cy="75" r="1"/><circle cx="315" cy="75" r="1"/><circle cx="368" cy="75" r="1"/><circle cx="421" cy="75" r="1"/><circle cx="465" cy="75" r="1"/>
+          <circle cx="155" cy="128" r="1"/><circle cx="208" cy="128" r="1"/><circle cx="262" cy="128" r="1"/><circle cx="315" cy="128" r="1"/><circle cx="368" cy="128" r="1"/><circle cx="421" cy="128" r="1"/><circle cx="465" cy="128" r="1"/>
+          <circle cx="155" cy="181" r="1"/><circle cx="421" cy="181" r="1"/><circle cx="465" cy="181" r="1"/>
+          <circle cx="155" cy="234" r="1"/><circle cx="465" cy="234" r="1"/>
+          <circle cx="155" cy="287" r="1"/><circle cx="465" cy="287" r="1"/>
+        </g>
+        <!-- XIAO C5: 21x17.8mm -> 147x125px, top-left -->
+        <rect x="140" y="62" width="147" height="125" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text class="d-s" x="213" y="116" text-anchor="middle" style="fill:var(--text);font-weight:600">XIAO C5</text>
+        <text class="d-s" x="213" y="132" text-anchor="middle">21 × 17.8</text>
+        <!-- E07 adapter: 18x32mm -> 126x224px, right side -->
+        <rect x="330" y="62" width="126" height="224" rx="4" fill="var(--rf-soft)" stroke="var(--rf)" stroke-width="1.5"/>
+        <text class="d-s" x="393" y="162" text-anchor="middle" style="fill:var(--text);font-weight:600">E07</text>
+        <text class="d-s" x="393" y="178" text-anchor="middle">CC1101</text>
+        <text class="d-s" x="393" y="194" text-anchor="middle">18 × 32</text>
+        <!-- E01 adapter: 18x14.5mm -> 126x102px, mid-left -->
+        <rect x="140" y="205" width="126" height="102" rx="4" fill="var(--rf-soft)" stroke="var(--rf)" stroke-width="1.5"/>
+        <text class="d-s" x="203" y="250" text-anchor="middle" style="fill:var(--text);font-weight:600">E01</text>
+        <text class="d-s" x="203" y="266" text-anchor="middle">nRF24 18×14.5</text>
+        <!-- DPDT switch -->
+        <rect x="285" y="315" width="70" height="40" rx="4" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+        <text class="d-xs" x="320" y="333" text-anchor="middle">DPDT</text>
+        <text class="d-xs" x="320" y="346" text-anchor="middle">select</text>
+        <!-- LDO + caps -->
+        <rect x="140" y="325" width="120" height="48" rx="4" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5"/>
+        <text class="d-xs" x="200" y="345" text-anchor="middle" style="fill:var(--text)">3V3 LDO</text>
+        <text class="d-xs" x="200" y="360" text-anchor="middle">+ 470µF ×2</text>
+        <!-- M-Bus connector along bottom -->
+        <rect x="150" y="392" width="300" height="20" rx="3" fill="var(--panel-2)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text class="d-xs" x="300" y="406" text-anchor="middle" style="fill:var(--accent)">M-Bus 2×15 — taps 5V · GND · G37 · G38</text>
+        <!-- IPEX note -->
+        <text class="d-xs" x="393" y="300" text-anchor="middle">IPEX ant. →</text>
+        <!-- scale bar -->
+        <line x1="120" y1="440" x2="190.1" y2="440" class="dimline"/>
+        <line x1="120" y1="436" x2="120" y2="444" class="dimline"/>
+        <line x1="190.1" y1="436" x2="190.1" y2="444" class="dimline"/>
+        <text class="d-dim" x="155" y="456" text-anchor="middle">10 mm</text>
+      </svg>
+      <figcaption>One M001 board, to scale: XIAO C5 top-left, E07 (CC1101) down the right edge, E01 (nRF24) mid-left, the select switch and LDO below, and the 2×15 M-Bus connector along the bottom edge. Keep the IPEX antennas and their coax pointed off-board. A DevKitC-1 (53.6 mm) barely fits with a radio — stack a second proto for it.</figcaption>
+    </figure>
+
+    <h3>If you use a XIAO ESP32-C5 instead</h3>
+    <p>The XIAO fits with room to spare, but it doesn't break out the stock JanOS radio pins — you must rebuild with the remap below. Its console <span class="mono">G11/G12</span> already lands on pads D6/D7, so the M-Bus tap works unchanged.</p>
+    <div class="tbl-wrap">
+      <table>
+        <caption>XIAO ESP32-C5 pin remap · signal → XIAO pad (GPIO)</caption>
+        <thead><tr><th>Signal</th><th>Stock pin</th><th>XIAO pad</th><th>Rebuild define</th></tr></thead>
+        <tbody>
+          <tr class="tap"><td>Console TX / RX</td><td class="mono">G11 / G12</td><td class="mono">D6 / D7</td><td>unchanged — tap works</td></tr>
+          <tr><td>SPI SCK</td><td class="mono">G6</td><td class="mono">D8 (G8)</td><td class="mono">*_SCK 8</td></tr>
+          <tr><td>SPI MOSI</td><td class="mono">G8</td><td class="mono">D10 (G10)</td><td class="mono">*_MOSI 10</td></tr>
+          <tr><td>SPI MISO</td><td class="mono">G5</td><td class="mono">D9 (G9)</td><td class="mono">*_MISO 9</td></tr>
+          <tr><td>Chip-select</td><td class="mono">G3</td><td class="mono">D0 (G1)</td><td class="mono">*_CS 1</td></tr>
+          <tr><td>Control (GDO0/CE)</td><td class="mono">G4</td><td class="mono">D1 (G0)</td><td class="mono">*_GDO0 / CE 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note info"><span class="ic">i</span><p><b>Dual-band is the point.</b> Only the ESP32-<b>C5</b> does 2.4 <em>and</em> 5 GHz. A XIAO C3/C6/S3 is 2.4 GHz-only and is not the MonsterC5 target — if you have a mix, reach for the XIAO <b>C5</b>.</p></div>
+  </section>
+
+  <!-- POWER -->
+  <section id="power">
+    <div class="sec-h"><span class="num">05</span><h2>Power &amp; the PA switch</h2></div>
+    <p class="sec-sub">Both modules are <em>+PA</em> parts and both bite back if you skimp on the supply or feed them over 3.6 V. This is where builds that "almost work" fall down.</p>
+    <div class="grid g2">
+      <div class="card"><h4>Give the radios their own 3V3</h4><p>The E01 draws <b>~490 mA</b> at 27 dBm in millisecond bursts (RX ~22 mA). The C5's on-board regulator won't hold 3V3 under that. Run an <b>LDO ≥ 600 mA from M-Bus 5V</b>, and put <b>470 µF + 0.1 µF</b> right at each radio's VCC/GND. Star the grounds at the LDO.</p></div>
+      <div class="card"><h4>3.3 V is the ceiling</h4><p><b>Over 3.6 V permanently damages both modules.</b> They are not 5 V-tolerant on any pin — power <em>or</em> signal. The C5 is a 3.3 V part, so its GPIO are fine; just never let the M-Bus 5V touch a module pin.</p></div>
+    </div>
+    <h3>Driving the E07's RF switch (TX_EN / RX_EN)</h3>
+    <p>The E07-433M20S puts a PA and an antenna switch in front of the CC1101. Two pins steer it, and they're mutually exclusive:</p>
+    <ul class="tight">
+      <li><b>Receive / scan only</b> (what stock firmware does): tie <span class="mono">RX_EN → 3V3</span> and <span class="mono">TX_EN → GND</span>. The module sits in receive; the CC1101 talks over SPI as normal. No firmware change.</li>
+      <li><b>Transmit too:</b> wire <span class="mono">TX_EN</span> and <span class="mono">RX_EN</span> to two spare C5 GPIO and drive <span class="mono">TX_EN</span> high (RX_EN low) only while sending, low again after. Never both high.</li>
+    </ul>
+    <div class="note warn"><span class="ic">!</span><p>The bare-CC1101 firmware never touches <span class="mono">TX_EN/RX_EN</span>. If you leave them floating the PA switch is undefined and range collapses — always tie them, even for receive. The plain <b>E07-433M10S</b> (10-pin, no PA) has no such pins; this applies only to the <b>M20S</b> you ordered.</p></div>
+  </section>
+
+  <!-- FLASH -->
+  <section id="flash">
+    <div class="sec-h"><span class="num">06</span><h2>Flash &amp; verify</h2></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div class="b"><h3>Flash JanOS onto the C5 off-board</h3><p>Socket the C5 so you can pull it. Build for the C5 target and flash over its USB/UART — radio remaps (XIAO, or the dual-CS edit) must be built in <em>before</em> it goes on the board.</p>
+        <div class="code"><span class="c"># ESP32-C5 → IDF 6.1</span>
+<span class="k">source</span> ~/.espressif/v6.1/esp-idf/export.sh
+<span class="k">idf.py</span> <span class="p">-C</span> JanOS/ESP32C5 set-target esp32c5 build flash</div></div></div>
+      <div class="step"><div class="n">2</div><div class="b"><h3>Seat the board &amp; power from the Tab5</h3><p>Plug into the M-Bus (or clip the four leads). M-Bus 5V (pin 28) is switchable — if the board is dark, enable the bus or power the C5 from USB to prove the build first.</p></div></div>
+      <div class="step"><div class="n">3</div><div class="b"><h3>Confirm the link on the Tab5</h3><p>The Tab5 app talks UART0 at <b>115200 8N1</b> and expects JanOS <b>1.7.6+</b> (a mismatch warns, it doesn't block). A Monster appears when TX/RX are crossed and GND is common.</p></div></div>
+      <div class="step"><div class="n">4</div><div class="b"><h3>Pick a radio, then prove the bus</h3><p>Flip the select switch to the radio you flashed the app for. Run the radio's self-test: a good SPI read-back means the shared bus and that radio's CSN/CE are right. Flip to the other radio only after stopping the first app.</p></div></div>
+    </div>
+  </section>
+
+  <!-- FIXES -->
+  <section id="fixes">
+    <div class="sec-h"><span class="num">07</span><h2>If something's off</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <caption>Symptom → check</caption>
+        <thead><tr><th>Symptom</th><th>Likely cause / fix</th></tr></thead>
+        <tbody>
+          <tr><td>Tab5 shows no Monster</td><td>TX/RX not crossed — C5 <span class="mono">G11→M-Bus G38 (pin 13)</span>, C5 <span class="mono">G12→M-Bus G37 (pin 14)</span>; confirm common GND; only one link wired.</td></tr>
+          <tr><td>Board never powers up</td><td>M-Bus 5V (pin 28) is switchable and may be off — power the C5 from USB to confirm, or enable the bus.</td></tr>
+          <tr><td>Both radios dead / garbage on MISO</td><td>Both CSN tied to G3 at once — that's the conflict the switch prevents. Confirm the switch connects <b>one</b> CSN; pull the deselected CSN high (10k).</td></tr>
+          <tr><td>Selected radio not detected</td><td>Switch feeding the wrong module, or CS/ctrl swapped. CC1101 wants G3→CSN, G4→GDO0; nRF24 wants G3→CSN, G4→CE. Re-check against the net list.</td></tr>
+          <tr><td>E07 transmits weak / short range</td><td><span class="mono">TX_EN/RX_EN</span> floating. Tie <span class="mono">RX_EN→3V3, TX_EN→GND</span> for receive; drive them for TX.</td></tr>
+          <tr><td>Radio browns out / resets on TX</td><td>The 490 mA burst is sagging 3V3 — add the LDO + 470 µF at the module. Don't power the radio from the C5's regulator.</td></tr>
+          <tr><td>Radio dead after first power-up</td><td><b>&gt;3.6 V killed it.</b> Confirm the LDO outputs 3.3 V and that no module pin ever saw 5V.</td></tr>
+          <tr><td>XIAO: radio never detected</td><td>Stock pins aren't on XIAO pads — rebuild with the <a href="#layout">remap table</a>. Wi-Fi works without it.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>MonsterC5 on an M5Stack Module Proto · ESP32-C5 JanOS · E01-2G4M27SX + E07-433M20S · M5Stack Tab5 M-Bus</p>
+    <p class="srcs">Pinouts &amp; currents from first-party datasheets: Ebyte <b>E01-2G4M27(S/D)X</b> &amp; <b>E07-433M20S</b> user manuals (cdebyte.com — E07 TX_EN/RX_EN &amp; 12-pin map; E01 nRF24L01P pinout, ~490 mA TX @3.3 V) · ESP32-C5-DevKitC-1 user guide v1.2 header map &amp; U0TXD=G11/U0RXD=G12 (Espressif) · firmware pins from JanOS <span class="mono">cc1101.h</span>, <span class="mono">nrf24_jammer.c</span>, <span class="mono">ESP32C5/main/main.c</span> · M5Stack Module Proto M001 &amp; Tab5 M-Bus (docs.m5stack.com). Companion: <a href="M5MonsterC5_Setup_Guide.html">M5MonsterC5 Setup Guide</a>.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  function cur(){var t=null;try{t=localStorage.getItem('m5m-theme');}catch(e){}if(t)return t;return matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}
+  function apply(t){root.setAttribute('data-theme',t);btn.textContent=t==='light'?'☀':'☾';}
+  apply(cur());
+  btn.addEventListener('click',function(){var next=root.getAttribute('data-theme')==='light'?'dark':'light';apply(next);try{localStorage.setItem('m5m-theme',next);}catch(e){}});
+})();
+</script>
+
+</body></html>
