@@ -1,0 +1,64 @@
+name: PR Build (ESP32-P4, IDF 5.4.1)
+
+# Fork-side build verification on GitHub-hosted runners.
+#
+# The repo's other ESP32-P4 build workflows are gated to the upstream repo
+# (`if: github.repository == 'C5Lab/M5MonsterC5-Tab5'`) and/or run on C5Lab's
+# self-hosted runner, so pull requests on this fork never got a build. This
+# workflow builds every PR (and on manual dispatch) on a GitHub-hosted runner
+# so changes are compile-checked before they are merged. It has no release or
+# pages side effects and only needs read access.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pr-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: M5MonsterC5-Tab5 (PR build)
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    container:
+      image: espressif/idf:v5.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache ESP-IDF artifacts
+        uses: actions/cache@v4
+        with:
+          path: /root/.espressif
+          key: espidf-5.4.1-${{ runner.os }}-${{ hashFiles('sdkconfig', 'dependencies.lock') }}
+          restore-keys: |
+            espidf-5.4.1-${{ runner.os }}-
+            espidf-5.4.1-
+
+      # Belt-and-suspenders against the esp_hosted "$CONFIG{...}" manifest issue:
+      # container_build.sh also sets IDF_COMPONENT_CHECK_NEW_VERSION=0, but a
+      # component manager that understands the newer manifest syntax avoids the
+      # registry re-solve aborting the build.
+      - name: Install IDF Component Manager 2.4.2
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh >/dev/null 2>&1
+          python -m pip install "idf-component-manager==2.4.2"
+
+      - name: Build firmware (IDF 5.4.1)
+        run: bash .github/scripts/container_build.sh --no-docker
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32p4-firmware-pr
+          path: |
+            build/*.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+          if-no-files-found: warn
