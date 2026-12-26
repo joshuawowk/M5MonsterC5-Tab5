@@ -24,4 +24,13 @@
  */
 #include "sentinel_app.h"
 
-SENTINEL_APP_INFO("https://github.com/joshuawowk/M5MonsterC5-Tab5", "M5MonsterC5-Tab5.bin");
+/*
+ * C5 image: "janos". This app talks to JanOS on the ESP32-C5 over the board's UART (plugged
+ * into USB-A), and finds no board when the C5 runs another image. Naming the image here makes
+ * the launcher switch the C5 to JanOS before the app starts, whatever the C5 was running
+ * (sentinel-bootloader docs/app-authors.md, "Say which C5 image your app needs"; the launcher
+ * has switched the C5 before an app starts since v0.1.20). The image id "janos" is built into
+ * the launcher (joshuawowk/janos, janos-merged.bin, self-updating). Without it, the app started
+ * on a Tab5 whose C5 runs the Sentinel radio service shows "No Board Detected" (GitHub #34).
+ */
+SENTINEL_APP_INFO_RADIO("https://github.com/joshuawowk/M5MonsterC5-Tab5", "M5MonsterC5-Tab5.bin", "janos");
